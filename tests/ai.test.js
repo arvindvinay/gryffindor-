@@ -224,3 +224,12 @@ test("parseModelList splits on commas and spaces", () => {
   assert.deepEqual(AI.parseModelList(" a, b\nc ,a "), ["a", "b", "c"]);
   assert.deepEqual(AI.parseModelList(""), []);
 });
+
+test("parseSkillList cleans up model replies", () => {
+  assert.deepEqual(AI.parseSkillList("Patient care, ICU, BLS/ACLS, **Excel**, patient care"), ["Patient care", "ICU", "BLS/ACLS", "Excel"]);
+  assert.deepEqual(AI.parseSkillList("Skills: AutoCAD\n- Revit\n2. Tally ERP."), ["AutoCAD", "Revit", "Tally ERP"]);
+  assert.equal(AI.parseSkillList("x, " + "a".repeat(50) + ", one two three four five six").length, 0);
+  const m = AI.skillExtractMessages("Nurse with ICU experience");
+  assert.match(m[1].content, /Nurse with ICU/);
+  assert.match(m[1].content, /comma-separated/);
+});

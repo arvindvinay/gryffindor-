@@ -388,6 +388,30 @@
     ];
   }
 
+  /* Job Radar: pull skills out of a résumé for any profession. */
+  function skillExtractMessages(resume) {
+    return [
+      { role: "system", content: "You extract skills from résumés for job matching, for any profession (tech, healthcare, finance, trades, teaching, sales, design, logistics…)." },
+      { role: "user", content: "Résumé:\n" + clip(resume, 8000) + "\n\n" +
+        "List up to 25 skills, tools, software, certifications, licences and specialist areas this person has, " +
+        "using the short names an employer would write in a job ad (e.g. \"Patient care\", \"AutoCAD\", \"Tally ERP\", \"Forklift licence\", \"SAP GRC\"). " +
+        "Leave out soft skills, job titles, company names and years. Reply with ONLY the list, comma-separated, nothing else." }
+    ];
+  }
+
+  function parseSkillList(text) {
+    var out = [], seen = {};
+    String(text || "").replace(/^[^:\n]{0,40}:\s*(?=\S)/, "")
+      .split(/[,;\n]+/).forEach(function (raw) {
+        var s = raw.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").replace(/[*_`"]/g, "").replace(/\.$/, "").trim();
+        var k = s.toLowerCase();
+        if (s.length < 2 || s.length > 40 || seen[k] || s.split(/\s+/).length > 5) return;
+        seen[k] = true;
+        out.push(s);
+      });
+    return out.slice(0, 30);
+  }
+
   /* SafeAir Daily briefing, then optional follow-up questions in the same conversation. */
   function safetyBriefingMessages(input) {
     var hz = (input.hazards || []).map(function (h) {
@@ -514,6 +538,8 @@
     deltaText: deltaText,
     chat: chat,
     jobCoachMessages: jobCoachMessages,
+    skillExtractMessages: skillExtractMessages,
+    parseSkillList: parseSkillList,
     safetyBriefingMessages: safetyBriefingMessages,
     replyHtml: replyHtml,
     bindSettings: bindSettings
