@@ -81,7 +81,7 @@ header.top a.home { font-size: 0.9rem; }
 
 label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; }
 
-input[type="text"], input[type="number"], input[type="search"], select, textarea {
+input[type="text"], input[type="number"], input[type="search"], input[type="password"], select, textarea {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--border);
