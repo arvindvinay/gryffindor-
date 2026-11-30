@@ -70,7 +70,7 @@
             <input id="ai-q" type="text" maxlength="300" autocomplete="off" placeholder="Ask a follow-up, e.g. Is 6pm OK for a run?">
             <button class="btn" type="submit">Ask</button>
           </form>
-          <p class="small muted ai-note">AI-generated from today's data via your OmniRoute. General guidance, not medical advice.</p>
+          <p class="small muted ai-note">AI-generated from today's data. General guidance, not medical advice.</p>
         </div>
 
         <h2 class="section-title">Right now <span class="hint">Tap a card for details</span></h2>
@@ -239,8 +239,8 @@
       </div>
       <div class="field">
         <div class="label">✨ AI briefing <span class="hint">optional</span></div>
-        <p class="small muted">Connect your own <a href="https://github.com/cheaper-inference/OmniRoute" target="_blank" rel="noopener">OmniRoute</a> AI router to get a plain-language daily briefing and ask follow-up questions. Saved only in this browser.</p>
-        <label class="small" for="ai-url">OmniRoute URL</label>
+        <p class="small muted">Connect your own <a href="https://github.com/cheaper-inference/OmniRoute" target="_blank" rel="noopener">OmniRoute</a> router, or an <a href="https://openrouter.ai" target="_blank" rel="noopener">OpenRouter</a> key, to get a plain-language daily briefing and ask follow-up questions. Saved only in this browser.</p>
+        <label class="small" for="ai-url">AI service URL (OmniRoute or OpenRouter)</label>
         <input id="ai-url" type="text" inputmode="url" autocomplete="off" spellcheck="false">
         <div class="grid2">
           <div>
@@ -249,7 +249,7 @@
             <datalist id="ai-models"></datalist>
           </div>
           <div>
-            <label class="small" for="ai-key">API key (if required)</label>
+            <label class="small" for="ai-key">API key (needed for OpenRouter)</label>
             <input id="ai-key" type="password" autocomplete="off" spellcheck="false">
           </div>
         </div>

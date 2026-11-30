@@ -71,8 +71,8 @@ test("chat falls back to a plain JSON reply", async () => {
 test("chat gives friendly errors", async () => {
   const cfg = { baseUrl: "http://x", model: "m" };
   await assert.rejects(AI.chat(cfg, [], { fetch: async () => new Response("{}", { status: 401 }) }), /API key/);
-  await assert.rejects(AI.chat(cfg, [], { fetch: async () => { throw new TypeError("Failed to fetch"); } }), /Couldn't reach OmniRoute/);
-  await assert.rejects(AI.chat({ baseUrl: "", model: "" }, []), /Set up OmniRoute/);
+  await assert.rejects(AI.chat(cfg, [], { fetch: async () => { throw new TypeError("Failed to fetch"); } }), /Couldn.t reach (OmniRoute|the AI service)/);
+  await assert.rejects(AI.chat({ baseUrl: "", model: "" }, []), /Set up the AI service/);
 });
 
 test("listModels returns sorted ids", async () => {
@@ -140,4 +140,13 @@ test("chat keeps the answer when reasoning comes first", async () => {
     'data: {"choices":[{"delta":{"reasoning":"hmm"}}]}\n\n',
     'data: {"choices":[{"delta":{"content":"Answer"}}]}\n\n', "data: [DONE]\n\n"]);
   assert.equal(await AI.chat({ baseUrl: "http://x", model: "m" }, [], { fetch }), "Answer");
+});
+
+test("429 errors say whether the free pool or your own limit is full", async () => {
+  const cfg = { baseUrl: "http://x", model: "m" };
+  const shared = JSON.stringify({ error: { message: "Provider returned error", code: 429, metadata: { raw: "temporarily rate-limited upstream", limit_source: "upstream_provider_shared_pool" } } });
+  await assert.rejects(AI.chat(cfg, [], { fetch: async () => new Response(shared, { status: 429 }) }), /busy for everyone/);
+  const own = JSON.stringify({ error: { message: "Rate limit exceeded: free-models-per-day", code: 429 } });
+  await assert.rejects(AI.chat(cfg, [], { fetch: async () => new Response(own, { status: 429 }) }), /request limit/);
+  await assert.rejects(AI.chat(cfg, [], { fetch: async () => new Response("{}", { status: 402 }) }), /credit/);
 });

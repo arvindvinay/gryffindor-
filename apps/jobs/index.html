@@ -53,13 +53,13 @@
     </section>
 
     <details id="ai-card" class="card ai-card">
-      <summary><h2 id="ai-h">✨ AI coach <span class="small muted">(optional, uses your own OmniRoute)</span></h2></summary>
-      <p class="small muted">Connect your own <a href="https://github.com/cheaper-inference/OmniRoute" target="_blank" rel="noopener">OmniRoute</a> AI router
+      <summary><h2 id="ai-h">✨ AI coach <span class="small muted">(optional, uses your own AI service)</span></h2></summary>
+      <p class="small muted">Connect your own <a href="https://github.com/cheaper-inference/OmniRoute" target="_blank" rel="noopener">OmniRoute</a> router, or an <a href="https://openrouter.ai" target="_blank" rel="noopener">OpenRouter</a> key,
         to get a “Coach me” button on every job: how well you fit, a cover-letter opener, and how to close your skill gaps.
         These settings are saved only in this browser.</p>
       <div class="row">
         <div class="grow">
-          <label for="ai-url">OmniRoute URL</label>
+          <label for="ai-url">AI service URL <span class="small muted">(OmniRoute or OpenRouter)</span></label>
           <input id="ai-url" type="text" inputmode="url" autocomplete="off" spellcheck="false">
         </div>
         <div class="grow">
@@ -70,7 +70,7 @@
       </div>
       <div class="row ai-row">
         <div class="grow">
-          <label for="ai-key">API key <span class="small muted">(only if your OmniRoute requires one)</span></label>
+          <label for="ai-key">API key <span class="small muted">(needed for OpenRouter; optional for OmniRoute)</span></label>
           <input id="ai-key" type="password" autocomplete="off" spellcheck="false">
         </div>
         <button id="ai-test" type="button" class="secondary">Test connection</button>
