@@ -60,6 +60,11 @@ AI router, which gives one OpenAI-compatible API in front of many AI providers.
 - **SafeAir Daily:** a **✨ Your AI briefing** card on the Today tab turns today's
   conditions and your health profile into a short briefing, and you can ask follow-up questions.
 
+**Automatic switching:** if the chosen model is busy, out of credit or sends no answer, the
+apps try your **Backup models** in order, then (unless you untick it) other free models from
+the service's list, up to 5 tries. The reply says which model answered, and a backup that
+worked is tried first for the next 10 minutes. A wrong API key never triggers switching.
+
 With no OmniRoute set up, these features stay hidden and the apps work as before.
 The URL, model and key are saved only in your browser. There is no backend and no shared key.
 

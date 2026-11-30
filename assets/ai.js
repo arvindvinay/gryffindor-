@@ -39,13 +39,18 @@
     try {
       var s = storage();
       var d = s && JSON.parse(s.getItem(STORE_KEY) || "null");
-      if (d && typeof d === "object") return { baseUrl: d.baseUrl || "", apiKey: d.apiKey || "", model: d.model || "" };
+      if (d && typeof d === "object") {
+        return { baseUrl: d.baseUrl || "", apiKey: d.apiKey || "", model: d.model || "", backups: d.backups || "", autoFree: d.autoFree !== false };
+      }
     } catch (e) { /* storage unavailable */ }
-    return { baseUrl: "", apiKey: "", model: "" };
+    return { baseUrl: "", apiKey: "", model: "", backups: "", autoFree: true };
   }
 
   function saveConfig(cfg) {
-    var clean = { baseUrl: normalizeBaseUrl(cfg.baseUrl), apiKey: String(cfg.apiKey || "").trim(), model: String(cfg.model || "").trim() };
+    var clean = {
+      baseUrl: normalizeBaseUrl(cfg.baseUrl), apiKey: String(cfg.apiKey || "").trim(), model: String(cfg.model || "").trim(),
+      backups: parseModelList(cfg.backups).join(", "), autoFree: cfg.autoFree !== false
+    };
     try { var s = storage(); if (s) s.setItem(STORE_KEY, JSON.stringify(clean)); } catch (e) { /* ignore */ }
     listeners.forEach(function (fn) { try { fn(clean); } catch (e) { /* ignore */ } });
     return clean;
@@ -53,9 +58,16 @@
 
   function clearConfig() {
     try { var s = storage(); if (s) s.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
-    var empty = { baseUrl: "", apiKey: "", model: "" };
+    var empty = { baseUrl: "", apiKey: "", model: "", backups: "", autoFree: true };
     listeners.forEach(function (fn) { try { fn(empty); } catch (e) { /* ignore */ } });
     return empty;
+  }
+
+  // "a, b\nc" -> ["a", "b", "c"] (no blanks, no duplicates)
+  function parseModelList(raw) {
+    var out = [];
+    String(raw == null ? "" : raw).split(/[\s,]+/).forEach(function (m) { if (m && out.indexOf(m) === -1) out.push(m); });
+    return out;
   }
 
   function isConfigured(cfg) { return !!(cfg && normalizeBaseUrl(cfg.baseUrl) && cfg.model); }
@@ -91,6 +103,14 @@
     return "AI service error " + status + (detail ? ": " + detail : ".");
   }
 
+  // Errors worth trying another model for: busy, out of credit, model missing or broken, server trouble.
+  function httpError(status, body) {
+    var e = new Error(friendlyError(status, body));
+    e.status = status;
+    e.retryable = status === 400 || status === 402 || status === 404 || status === 408 || status === 429 || status >= 500;
+    return e;
+  }
+
   function networkError(cfg) {
     var base = normalizeBaseUrl(cfg.baseUrl);
     var origin = (root.location && root.location.origin) || "this site";
@@ -103,18 +123,24 @@
 
   function doFetch(opts) { return (opts && opts.fetch) || root.fetch.bind(root); }
 
-  function listModels(cfg, opts) {
+  // Raw model list: [{ id, created }].
+  function listModelsFull(cfg, opts) {
     var base = normalizeBaseUrl(cfg.baseUrl);
     if (!base) return Promise.reject(new Error("Enter the AI service URL first."));
     return doFetch(opts)(base + "/models", { headers: headers(cfg), signal: opts && opts.signal })
       .catch(function (e) { if (e && e.name === "AbortError") throw e; throw networkError(cfg); })
       .then(function (r) {
         return r.text().then(function (t) {
-          if (!r.ok) throw new Error(friendlyError(r.status, t));
+          if (!r.ok) throw httpError(r.status, t);
           var j = JSON.parse(t);
-          return ((j && j.data) || []).map(function (m) { return m.id; }).filter(Boolean).sort();
+          return ((j && j.data) || []).filter(function (m) { return m && m.id; })
+            .map(function (m) { return { id: String(m.id), created: Number(m.created) || 0 }; });
         });
       });
+  }
+
+  function listModels(cfg, opts) {
+    return listModelsFull(cfg, opts).then(function (ms) { return ms.map(function (m) { return m.id; }).sort(); });
   }
 
   /* Server-sent events: returns complete "data:" payloads and the unfinished remainder. */
@@ -154,7 +180,7 @@
   }
 
   function finish(text, meta) {
-    if (!String(text || "").trim()) throw emptyReplyError(meta);
+    if (!String(text || "").trim()) { var e = emptyReplyError(meta); e.retryable = true; throw e; }
     return text;
   }
 
@@ -175,7 +201,7 @@
       method: "POST", headers: headers(cfg), body: JSON.stringify(body), signal: opts.signal
     }).catch(function (e) { if (e && e.name === "AbortError") throw e; throw networkError(cfg); })
       .then(function (r) {
-        if (!r.ok) return r.text().then(function (t) { throw new Error(friendlyError(r.status, t)); });
+        if (!r.ok) return r.text().then(function (t) { throw httpError(r.status, t); });
         var type = (r.headers && r.headers.get && r.headers.get("content-type")) || "";
         if (type.indexOf("text/event-stream") === -1 || !r.body || !r.body.getReader) {
           return r.text().then(function (t) {
@@ -207,7 +233,11 @@
               if (d === "[DONE]") { finished = true; return; }
               try {
                 var j = JSON.parse(d);
-                if (j.error) throw new Error("AI service: " + (j.error.message || JSON.stringify(j.error)));
+                if (j.error) {
+                  var se = new Error("AI service: " + (j.error.message || JSON.stringify(j.error)));
+                  se.retryable = true;
+                  throw se;
+                }
                 inspect(j, meta);
                 text += deltaText(j);
               } catch (e) { if (/^AI service:/.test(e.message)) throw e; }
@@ -219,6 +249,103 @@
         }
         return pump();
       });
+  }
+
+  /* ---------------- automatic fallback ---------------- */
+
+  // Free models that gave good answers in testing (Nov 2026). Tried first when present in the
+  // service's list; any other free model comes after, newest first.
+  var PREFERRED_FREE = [
+    "nvidia/nemotron-3.5-super-vl:free",
+    "baidu/ernie-5.5-flash-preview:free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "google/gemma-4-31b-it:free",
+    "google/gemma-4-26b-a4b-it:free"
+  ];
+  var MAX_ATTEMPTS = 5;
+  var STICKY_MS = 10 * 60 * 1000;
+  var freeCache = { key: "", at: 0, ids: [] };
+  var sticky = null; // { key, primary, model, until }: a backup that worked while the main model failed
+
+  function freeModels(cfg, opts) {
+    var key = normalizeBaseUrl(cfg.baseUrl);
+    if (freeCache.key === key && Date.now() - freeCache.at < 30 * 60 * 1000) return Promise.resolve(freeCache.ids);
+    return listModelsFull(cfg, opts).then(function (ms) {
+      var free = ms.filter(function (m) { return /:free$/.test(m.id); })
+        .sort(function (a, b) { return b.created - a.created; }).map(function (m) { return m.id; });
+      var ordered = PREFERRED_FREE.filter(function (id) { return free.indexOf(id) !== -1; })
+        .concat(free.filter(function (id) { return PREFERRED_FREE.indexOf(id) === -1; }));
+      freeCache = { key: key, at: Date.now(), ids: ordered };
+      return ordered;
+    }).catch(function () { return []; });
+  }
+
+  /*
+   * Like chat(), but when a model is busy, out of credit, missing or sends no answer, it tries
+   * the person's backup models and then (if allowed) other free models, up to MAX_ATTEMPTS.
+   * opts.onAttempt(model, n) fires before each try; opts.onModel(model, skipped) on success.
+   * A backup that works is tried first for the next 10 minutes.
+   */
+  function chatAuto(cfg, messages, opts) {
+    opts = opts || {};
+    if (!normalizeBaseUrl(cfg.baseUrl) || !cfg.model) return Promise.reject(new Error("Set up the AI service in settings first."));
+    var key = normalizeBaseUrl(cfg.baseUrl) + "|" + cfg.model;
+    var queue = [];
+    function add(m) { if (m && queue.indexOf(m) === -1) queue.push(m); }
+    if (sticky && sticky.key === key && Date.now() < sticky.until) add(sticky.model);
+    add(cfg.model);
+    parseModelList(cfg.backups).forEach(add);
+    var tried = [], lastErr = null, expanded = false;
+
+    function next() {
+      if (tried.length >= MAX_ATTEMPTS) return fail();
+      var model = queue.filter(function (m) { return tried.indexOf(m) === -1; })[0];
+      if (!model) {
+        if (cfg.autoFree !== false && !expanded) {
+          expanded = true;
+          return freeModels(cfg, opts).then(function (ids) { ids.forEach(add); return next(); });
+        }
+        return fail();
+      }
+      tried.push(model);
+      if (opts.onAttempt) opts.onAttempt(model, tried.length);
+      var gotText = false;
+      var sub = Object.assign({}, opts, {
+        onToken: function (t) { if (t) gotText = true; if (opts.onToken) opts.onToken(t); }
+      });
+      return chat(Object.assign({}, cfg, { model: model }), messages, sub).then(function (text) {
+        if (model !== cfg.model) sticky = { key: key, model: model, until: Date.now() + STICKY_MS };
+        else if (sticky && sticky.key === key) sticky = null;
+        if (opts.onModel) opts.onModel(model, tried.slice(0, -1));
+        return text;
+      }, function (e) {
+        if ((e && e.name === "AbortError") || !e || !e.retryable || gotText) throw e;
+        if (sticky && sticky.key === key && sticky.model === model) sticky = null;
+        lastErr = e;
+        if (opts.onToken) opts.onToken("");
+        return next();
+      });
+    }
+
+    function fail() {
+      var e = new Error(tried.length > 1
+        ? "Tried " + tried.length + " models and none could answer right now. Last error: " + (lastErr ? lastErr.message : "unknown") + " Try again in a few minutes."
+        : (lastErr ? lastErr.message : "No model available."));
+      e.tried = tried.slice();
+      throw e;
+    }
+
+    return next();
+  }
+
+  function shortModel(id) { return String(id || "").replace(/^[^/]*\//, ""); }
+
+  // "Answered by b (a was busy or couldn't answer)." or "" when the main model answered.
+  function viaNote(model, skipped) {
+    if (!skipped || !skipped.length) return "";
+    return "Answered by " + shortModel(model) + " (" + skipped.map(shortModel).join(", ") +
+      (skipped.length > 1 ? " were" : " was") + " busy or couldn't answer).";
   }
 
   /* ---------------- prompts ---------------- */
@@ -313,6 +440,8 @@
     el("url").placeholder = DEFAULT_URL;
     el("key").value = cfg.apiKey;
     el("model").value = cfg.model;
+    if (el("backups")) el("backups").value = cfg.backups;
+    if (el("auto")) el("auto").checked = cfg.autoFree !== false;
 
     function status(msg, bad) {
       var s = el("status");
@@ -321,7 +450,12 @@
       s.classList.toggle("error", !!bad);
     }
 
-    function read() { return { baseUrl: el("url").value || "", apiKey: el("key").value, model: el("model").value }; }
+    function read() {
+      return {
+        baseUrl: el("url").value || "", apiKey: el("key").value, model: el("model").value,
+        backups: el("backups") ? el("backups").value : "", autoFree: el("auto") ? el("auto").checked : true
+      };
+    }
 
     function persist() {
       var c = saveConfig(read());
@@ -331,7 +465,7 @@
       return c;
     }
 
-    ["url", "key", "model"].forEach(function (k) { el(k).addEventListener("change", persist); });
+    ["url", "key", "model", "backups", "auto"].forEach(function (k) { if (el(k)) el(k).addEventListener("change", persist); });
 
     if (el("test")) el("test").addEventListener("click", function () {
       var c = read();
@@ -352,6 +486,8 @@
     if (el("clear")) el("clear").addEventListener("click", function () {
       clearConfig();
       el("url").value = ""; el("key").value = ""; el("model").value = "";
+      if (el("backups")) el("backups").value = "";
+      if (el("auto")) el("auto").checked = true;
       status("AI features turned off.");
       if (onSaved) onSaved(loadConfig());
     });
@@ -369,6 +505,11 @@
     isConfigured: isConfigured,
     onChange: onChange,
     listModels: listModels,
+    parseModelList: parseModelList,
+    chatAuto: chatAuto,
+    shortModel: shortModel,
+    viaNote: viaNote,
+    _resetFallback: function () { sticky = null; freeCache = { key: "", at: 0, ids: [] }; },
     parseSSE: parseSSE,
     deltaText: deltaText,
     chat: chat,
