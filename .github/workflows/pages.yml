@@ -19,10 +19,26 @@ jobs:
           node-version: 22
       - run: npm test
 
-  deploy:
-    # Publishes the site to GitHub Pages. Requires Settings → Pages → Source: "GitHub Actions".
+  build:
+    # Collects the site files. Kept separate from deploy so the artifact is fully registered
+    # before deploy-pages looks for it, and re-running a failed deploy doesn't upload a duplicate.
     needs: test
     if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect site files
+        run: |
+          mkdir -p _site
+          cp -r index.html assets apps _site/
+          mkdir -p _site/public-apis && cp public-apis/README.md _site/public-apis/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    # Publishes the site to GitHub Pages. Requires Settings → Pages → Source: "GitHub Actions".
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -34,14 +50,5 @@ jobs:
       group: pages
       cancel-in-progress: true
     steps:
-      - uses: actions/checkout@v4
-      - name: Collect site files
-        run: |
-          mkdir -p _site
-          cp -r index.html assets apps _site/
-          mkdir -p _site/public-apis && cp public-apis/README.md _site/public-apis/
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
