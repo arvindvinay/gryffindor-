@@ -145,3 +145,6 @@ footer.attrib { color: var(--muted); font-size: 0.85rem; margin-top: 24px; }
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); border: 0;
 }
+
+/* The hidden attribute always wins over display rules like .row { display: flex }. */
+[hidden] { display: none !important; }

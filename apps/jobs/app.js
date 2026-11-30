@@ -107,19 +107,58 @@
     if (state.jobs) rerank();
   }
 
+  // Map to a canonical skill name when we recognise it exactly, otherwise keep what was typed.
+  function canonical(raw) {
+    var lower = raw.toLowerCase();
+    var known = Object.keys(Fit.SKILLS).find(function (k) { return k.toLowerCase() === lower; });
+    if (known) return known;
+    var found = Fit.extractSkills(raw);
+    // Only use a recognised skill when it covers the whole phrase ("ReactJS" -> React),
+    // not when it's part of something longer ("Excel VBA macros" stays as typed).
+    return found.length === 1 && raw.split(/\s+/).length <= 2 ? found[0] : raw;
+  }
+
+  function addSkillName(raw, force) {
+    var canon = canonical(raw);
+    var lower = canon.toLowerCase();
+    var r = state.removed.indexOf(canon);
+    if (r !== -1) { if (!force) return false; state.removed.splice(r, 1); }
+    if (mySkills().some(function (s) { return s.toLowerCase() === lower; })) return false;
+    state.added.push(canon);
+    return true;
+  }
+
   function addSkill() {
     var raw = $("skill-add").value.trim();
     if (!raw) return;
-    // Map to a canonical skill name when we recognise it, otherwise keep what they typed.
-    var canon = Object.keys(Fit.SKILLS).find(function (k) { return k.toLowerCase() === raw.toLowerCase(); }) ||
-      Fit.extractSkills(raw)[0] || raw;
-    var r = state.removed.indexOf(canon);
-    if (r !== -1) state.removed.splice(r, 1);
-    if (mySkills().indexOf(canon) === -1) state.added.push(canon);
+    addSkillName(raw, true);
     $("skill-add").value = "";
     save();
     renderSkills();
     if (state.jobs) rerank();
+  }
+
+  function findSkillsAI() {
+    var text = $("resume").value.trim();
+    var st = $("ai-skills-status");
+    if (text.length < 30) { st.textContent = "Paste your résumé above first."; st.className = "small error"; return; }
+    var btn = $("ai-skills");
+    btn.disabled = true;
+    st.className = "small muted";
+    st.textContent = "Reading your résumé…";
+    AI.chatAuto(AI.loadConfig(), AI.skillExtractMessages(text), {
+      onAttempt: function (model, n) { if (n > 1) st.textContent = "That model is busy. Trying " + AI.shortModel(model) + "…"; }
+    }).then(function (reply) {
+      var added = AI.parseSkillList(reply).filter(function (sk) { return addSkillName(sk, false); });
+      save();
+      renderSkills();
+      if (state.jobs) rerank();
+      st.textContent = added.length ? "✓ Added " + added.length + " skill" + (added.length === 1 ? "" : "s") + ". Remove any that are wrong with ×."
+        : "No new skills found. Your list already covers your résumé.";
+    }).catch(function (e) {
+      st.className = "small error";
+      st.textContent = e.message;
+    }).then(function () { btn.disabled = false; });
   }
 
   /* ---------- data ---------- */
@@ -300,9 +339,14 @@
     if (!AI.isConfigured(cfg)) $("ai-card").open = false;
     $("ai-resume").checked = state.coachResume;
     $("ai-resume").addEventListener("change", function () { state.coachResume = $("ai-resume").checked; save(); });
+    $("ai-skills-row").hidden = !AI.isConfigured(cfg);
+    $("ai-skills").addEventListener("click", findSkillsAI);
     AI.bindSettings({ url: "ai-url", key: "ai-key", model: "ai-model", models: "ai-models", backups: "ai-backups", auto: "ai-auto",
       test: "ai-test", clear: "ai-clear", status: "ai-status" },
-      function () { if (state.jobs) renderResults(); });
+      function (c) {
+        $("ai-skills-row").hidden = !AI.isConfigured(c);
+        if (state.jobs) renderResults();
+      });
   }
 
   function renderResults() {

@@ -242,10 +242,25 @@
    * job: { title, tags:[], description }
    * opts: { roles: ["frontend", "react developer"] }
    * Returns { score (0–100 or null), matched:[], missing:[], jobSkills:[] } */
+  // A skill the person typed that isn't in the built-in list ("AutoCAD", "GST filing",
+  // "patient care"…) is matched as a phrase, with the same word-boundary rules.
+  var customCache = {};
+  function customMatcher(term) {
+    var key = String(term).toLowerCase().trim();
+    if (!customCache[key]) {
+      var alts = key.split(/\s*\/\s*/).filter(Boolean).map(function (t) { return escapeRe(t).replace(/\s+/g, "[\\s-]+"); }).join("|");
+      customCache[key] = new RegExp("(^|[^\\p{L}\\p{N}+#.])(?:" + alts + ")(?![\\p{L}\\p{N}+#]|\\.[\\p{L}\\p{N}])", "iu");
+    }
+    return customCache[key];
+  }
+
+  function isKnownSkill(s) { return Object.prototype.hasOwnProperty.call(SKILLS, s); }
+
   function fit(resumeSkills, job, opts) {
     opts = opts || {};
     var have = {};
     withImplied(resumeSkills).forEach(function (s) { have[s] = true; });
+    var custom = (resumeSkills || []).filter(function (s) { return !isKnownSkill(s) && String(s).trim().length >= 2; });
 
     var headline = (job.title || "") + " " + (job.tags || []).join(" ");
     var strong = extractSkills(headline);             // skills in title/tags matter more
@@ -261,6 +276,17 @@
       var w = strongSet[s] ? 2 : 1;
       total += w;
       if (have[s]) { got += w; matched.push(s); } else { missing.push(s); }
+    });
+
+    // Your own skills found in the post count as matches. (We can't tell which unlisted skills
+    // a post *requires*, so they never count as missing.)
+    var lowHead = headline.toLowerCase(), lowAll = (headline + " " + (job.description || "")).toLowerCase();
+    custom.forEach(function (s) {
+      var re = customMatcher(s);
+      if (!re.test(lowAll)) return;
+      var w = re.test(lowHead) ? 2 : 1;
+      total += w; got += w; matched.push(s);
+      jobSkills.push(s);
     });
 
     // Most important missing skills first (title/tag skills before description-only ones).
@@ -415,6 +441,7 @@
     searchQuery: searchQuery,
     searchLinks: searchLinks,
     withImplied: withImplied,
+    isKnownSkill: isKnownSkill,
     stripHtml: stripHtml,
     extractSkills: extractSkills,
     fit: fit,

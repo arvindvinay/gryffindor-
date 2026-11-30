@@ -133,3 +133,14 @@ test("search links for other job sites", () => {
   assert.match(by["Company career sites"].searchParams.get("q"), /site:boards\.greenhouse\.io OR site:jobs\.lever\.co/);
   for (const l of links) assert.equal(new URL(l.url).protocol, "https:");
 });
+
+test("skills outside the built-in list still match (any profession)", () => {
+  const job = { title: "Staff Nurse - ICU", tags: ["healthcare"], description: "Provide patient care in the ICU. BLS and ACLS certification required." };
+  const f = Fit.fit(["Patient care", "ICU", "BLS/ACLS"], job, { roles: ["nurse"] });
+  assert.deepEqual(f.matched.sort(), ["BLS/ACLS", "ICU", "Patient care"].sort());
+  assert.ok(f.score >= 90, "score " + f.score);
+  const other = Fit.fit(["Patient care", "ICU"], { title: "Accountant", tags: [], description: "Tally and GST filing" }, { roles: ["nurse"] });
+  assert.equal(other.score, null);
+  assert.ok(Fit.fit(["Tally ERP", "GST filing"], { title: "Accountant", tags: [], description: "Tally ERP and GST filing" }).score >= 75);
+  assert.ok(!Fit.fit(["ICU"], { title: "x", tags: [], description: "a quick music lesson" }).matched.includes("ICU"));
+});
