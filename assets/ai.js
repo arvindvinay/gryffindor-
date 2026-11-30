@@ -71,27 +71,41 @@
   }
 
   function friendlyError(status, body) {
-    var detail = "";
-    try { var j = JSON.parse(body); detail = (j.error && (j.error.message || j.error)) || j.message || ""; } catch (e) { detail = String(body || "").slice(0, 200); }
+    var detail = "", meta = {};
+    try {
+      var j = JSON.parse(body);
+      detail = (j.error && (j.error.message || j.error)) || j.message || "";
+      meta = (j.error && j.error.metadata) || {};
+    } catch (e) { detail = String(body || "").slice(0, 200); }
     if (typeof detail !== "string") detail = JSON.stringify(detail);
-    if (status === 401 || status === 403) return "OmniRoute refused the API key (" + status + "). Check the key in settings.";
-    if (status === 404) return "OmniRoute couldn't find that model or endpoint (404). Check the URL ends in /v1 and the model name." + (detail ? " " + detail : "");
-    if (status === 429) return "OmniRoute is rate-limited right now (429). Try again in a minute.";
-    return "OmniRoute error " + status + (detail ? ": " + detail : ".");
+    if (status === 401 || status === 403) return "The AI service refused the API key (" + status + "). Check the key in settings.";
+    if (status === 402) return "This model needs credit on your account (402). Pick a free model (ending in :free) or add credit.";
+    if (status === 404) return "The AI service couldn't find that model or endpoint (404). Check the URL ends in /v1 and the model name." + (detail ? " " + detail : "");
+    if (status === 429) {
+      var raw = String(meta.raw || "") + " " + String(meta.limit_source || "");
+      if (/upstream|shared/i.test(raw) || /provider/i.test(detail)) {
+        return "This free model is busy for everyone right now (429), not just you. Try again in a few minutes, or pick a different model in settings.";
+      }
+      return "You've hit the AI service's request limit (429). Wait a while, try another model, or add credit to raise the limit.";
+    }
+    return "AI service error " + status + (detail ? ": " + detail : ".");
   }
 
   function networkError(cfg) {
     var base = normalizeBaseUrl(cfg.baseUrl);
     var origin = (root.location && root.location.origin) || "this site";
-    return new Error("Couldn't reach OmniRoute at " + base + ". Make sure it's running and allows this site: " +
-      "start it with CORS_ALLOWED_ORIGINS=" + origin + ".");
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(base)) {
+      return new Error("Couldn't reach OmniRoute at " + base + ". Make sure it's running and allows this site: " +
+        "start it with CORS_ALLOWED_ORIGINS=" + origin + ".");
+    }
+    return new Error("Couldn't reach the AI service at " + base + ". Check the URL and your internet connection.");
   }
 
   function doFetch(opts) { return (opts && opts.fetch) || root.fetch.bind(root); }
 
   function listModels(cfg, opts) {
     var base = normalizeBaseUrl(cfg.baseUrl);
-    if (!base) return Promise.reject(new Error("Enter your OmniRoute URL first."));
+    if (!base) return Promise.reject(new Error("Enter the AI service URL first."));
     return doFetch(opts)(base + "/models", { headers: headers(cfg), signal: opts && opts.signal })
       .catch(function (e) { if (e && e.name === "AbortError") throw e; throw networkError(cfg); })
       .then(function (r) {
@@ -151,7 +165,7 @@
   function chat(cfg, messages, opts) {
     opts = opts || {};
     var base = normalizeBaseUrl(cfg.baseUrl);
-    if (!base || !cfg.model) return Promise.reject(new Error("Set up OmniRoute in settings first."));
+    if (!base || !cfg.model) return Promise.reject(new Error("Set up the AI service in settings first."));
     // No max_tokens: thinking models spend part of the budget on hidden reasoning, and a low cap
     // can leave nothing for the answer. Length is controlled by the prompt instead.
     var body = { model: cfg.model, messages: messages, stream: true, temperature: 0.4 };
@@ -330,7 +344,7 @@
         if (el("models")) el("models").innerHTML = models.map(function (m) { return '<option value="' + m.replace(/"/g, "&quot;") + '">'; }).join("");
         if (!c.model && models.length) { el("model").value = models[0]; c = persist(); }
         status(models.length ? "✓ Connected. " + models.length + " models available." + (c.model ? " Using " + c.model + "." : " Pick a model.")
-          : "✓ Connected, but OmniRoute has no models yet. Add a provider in its dashboard.");
+          : "✓ Connected, but the service lists no models yet.");
       }).catch(function (e) { status(e.message, true); })
         .then(function () { btn.disabled = false; });
     });
