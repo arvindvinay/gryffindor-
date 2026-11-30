@@ -1,0 +1,36 @@
+{
+ "data": [
+  {
+   "slug": "frontend-dev-acme-1",
+   "company_name": "Acme GmbH",
+   "title": "Frontend Developer (React)",
+   "description": "<p>React, TypeScript</p>",
+   "remote": true,
+   "url": "https://www.arbeitnow.com/jobs/1",
+   "tags": [
+    "react"
+   ],
+   "job_types": [
+    "full time"
+   ],
+   "location": "Berlin",
+   "created_at": 1764400000
+  },
+  {
+   "slug": "data-eng-beta-2",
+   "company_name": "Beta AG",
+   "title": "Data Engineer",
+   "description": "<p>Python, SQL</p>",
+   "remote": false,
+   "url": "https://www.arbeitnow.com/jobs/2",
+   "tags": [
+    "python"
+   ],
+   "job_types": [],
+   "location": "Munich",
+   "created_at": 1764300000
+  }
+ ],
+ "links": {},
+ "meta": {}
+}

@@ -1,6 +1,6 @@
 # gryffindor-
 
-Two small web apps built on free APIs from the
+Three small web apps built on free APIs from the
 [public-apis](https://github.com/public-apis/public-apis) list, which is copied into
 `public-apis/` and kept up to date automatically.
 
@@ -8,8 +8,9 @@ Two small web apps built on free APIs from the
 |---|---|---|
 | **[SafeAir Daily](apps/climate/)** | A personal daily safety check. **Today:** one 0–100 safety score and verdict for heat, air quality, UV, pollen and earthquakes, with tap-to-explain cards, smart tips (best time out, when to air your home, mask, water, sunscreen, umbrella) and advice for your health profile. **Plan:** pick an activity (walk, run, cycle, kids' play, commute, outdoor work) and scrub an interactive 24-hour chart to find the best time. **5 days:** outlook with the best time each day. **Diary:** log how you feel; it spots links between your symptoms and air or heat. **Family:** watch several people and cities. Light/dark theme, °C/°F, share card, installable on your phone. | Open-Meteo (weather, air quality, geocoding), USGS Earthquakes |
 | **[Job Radar](apps/jobs/)** | Pulls jobs from several boards and ranks them by how well they fit your résumé. Shows which skills you have and which you're missing for each job, plus the skills that would unlock the most jobs. Your résumé never leaves your browser. | Arbeitnow, Remote OK |
+| **[API Drift Watch](apps/api-watch/)** | Keeps the other two apps working when an outside API changes. Each API has a **contract** listing the exact fields our code reads. Every day a GitHub Action calls each API and compares. If a field was renamed and the fix is safe, it **rewrites the code, runs the tests and opens a pull request**. Anything riskier (type change, removed field, unclear rename) becomes an issue. The page shows a live check and a "simulate API changes" demo. Built for Y Combinator's Fall 2026 request "Self-Maintaining APIs" ([why](docs/investor-research.md)). | All of the above |
 
-Both are plain HTML/CSS/JavaScript with no build step and no server.
+All are plain HTML/CSS/JavaScript with no build step and no server.
 
 ## Run locally
 
@@ -26,6 +27,21 @@ npm test
 
 The scoring logic (`apps/climate/risk.js`, `apps/jobs/fit.js`) has no DOM or network
 code, so it's unit-tested in Node.
+
+## API Drift Watch
+
+```bash
+npm run api-watch          # check the live APIs
+npm run api-watch:demo     # run on sample responses with simulated breaking changes
+node tools/api-watch.js --apply            # also rewrite code for safe renames
+node tools/api-watch.js --update-baseline  # remember today's response shapes, to report new fields later
+```
+
+The daily run is `.github/workflows/api-watch.yml`. For it to open pull requests, turn on
+**Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**.
+Scheduled runs only happen on the default branch; you can also start it from **Actions → API Drift Watch**.
+When you change which fields an app reads, update `apps/api-watch/contracts.js` (a test fails if an app
+calls an API host that has no contract).
 
 ## Publish online (GitHub Pages)
 

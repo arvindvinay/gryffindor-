@@ -1,0 +1,46 @@
+{
+ "type": "FeatureCollection",
+ "metadata": {
+  "count": 2
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 4.6,
+    "place": "120 km SW of Tobelo, Indonesia",
+    "time": "2025-11-30T10:00:00.000Z",
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us1",
+    "tsunami": 0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     127.2,
+     0.9,
+     35
+    ]
+   },
+   "id": "us1"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 4.2,
+    "place": "Fiji region",
+    "time": "2025-11-30T08:06:40.000Z",
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us2",
+    "tsunami": 0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -178.1,
+     -17.9,
+     550
+    ]
+   },
+   "id": "us2"
+  }
+ ]
+}

@@ -1,0 +1,75 @@
+name: API Drift Watch
+
+# Every day: call each outside API, compare it with the fields our code reads, and
+#  - open a pull request with the code fix when a field was safely renamed, or
+#  - open an issue when a person has to look (field removed, type changed, unclear rename).
+# Scheduled runs only happen on the repository's default branch.
+
+on:
+  schedule:
+    - cron: "41 5 * * *"   # every day at 05:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: api-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check APIs and apply safe fixes
+        id: check
+        run: |
+          set +e
+          node tools/api-watch.js --apply --report "$RUNNER_TEMP/report.md"
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Make sure the fixed code still passes the tests
+        if: steps.check.outputs.exit == '1'
+        id: tests
+        run: |
+          if git diff --quiet; then echo "changed=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "changed=yes" >> "$GITHUB_OUTPUT"
+          npm test
+
+      - name: Open a pull request with the fix
+        if: steps.tests.outputs.changed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="api-watch/fix-$(date -u +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -am "Fix code for API changes found by API Drift Watch"
+          git push -f origin "$branch"
+          if [ -z "$(gh pr list --head "$branch" --json number --jq '.[].number')" ]; then
+            gh pr create --base "${{ github.ref_name }}" --head "$branch" \
+              --title "API Drift Watch: update code for API changes" \
+              --body-file "$RUNNER_TEMP/report.md"
+          fi
+
+      - name: Open an issue for what needs a person
+        if: steps.check.outputs.exit == '1' && steps.tests.outputs.changed != 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="API Drift Watch: an API changed and needs attention"
+          existing=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file "$RUNNER_TEMP/report.md"
+          else
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/report.md"
+          fi

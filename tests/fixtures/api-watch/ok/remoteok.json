@@ -1,0 +1,38 @@
+[
+ {
+  "legal": "API Terms of Service: please link back to Remote OK."
+ },
+ {
+  "id": "1130001",
+  "epoch": 1764400000,
+  "date": "2026-11-29T07:06:40+00:00",
+  "company": "Gamma",
+  "position": "Senior Node.js Engineer",
+  "tags": [
+   "node",
+   "aws"
+  ],
+  "description": "<p>Node and AWS</p>",
+  "location": "Worldwide",
+  "salary_min": 120000,
+  "salary_max": 160000,
+  "url": "https://remoteok.com/remote-jobs/1130001",
+  "apply_url": "https://remoteok.com/l/1130001"
+ },
+ {
+  "id": "1130002",
+  "epoch": 1764300000,
+  "date": "2026-11-28T03:20:00+00:00",
+  "company": "Delta",
+  "position": "Product Designer",
+  "tags": [
+   "design"
+  ],
+  "description": "<p>Figma</p>",
+  "location": "Europe",
+  "salary_min": 0,
+  "salary_max": 0,
+  "url": "https://remoteok.com/remote-jobs/1130002",
+  "apply_url": ""
+ }
+]

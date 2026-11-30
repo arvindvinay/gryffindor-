@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API Drift Watch</title>
+  <meta name="description" content="Checks the outside APIs our apps depend on, spots breaking changes, and writes the code fix.">
+  <link rel="stylesheet" href="../../assets/base.css">
+  <style>
+    .summary { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .summary .big { font-size: 1.15rem; font-weight: 700; }
+    .api { border-left: 4px solid var(--lvl-na); }
+    .api.ok { border-left-color: var(--lvl-0); }
+    .api.warn { border-left-color: var(--lvl-1); }
+    .api.broken { border-left-color: var(--lvl-3); }
+    .api.unreachable { border-left-color: var(--lvl-na); }
+    .api-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+    .api-head h3 { margin: 0; }
+    .badge { font-size: 0.8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
+    .issues { margin: 10px 0 0; padding-left: 20px; }
+    .issues li { margin: 4px 0; }
+    code { font: 0.85em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+    details { margin-top: 10px; }
+    summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+    .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 12px; margin-top: 8px; font-size: 0.85rem; }
+    .diff { font: 0.8rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--surface-2); border-radius: 8px; padding: 10px; overflow-x: auto; margin: 8px 0 0; white-space: pre; }
+    .diff .del { color: var(--lvl-3); }
+    .diff .add { color: var(--lvl-0); }
+    .toggle { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; cursor: pointer; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div>
+        <h1>API Drift Watch</h1>
+        <p>Spots when an outside API changes under our apps, and writes the code fix.</p>
+      </div>
+      <a class="home" href="../../index.html">← All apps</a>
+    </header>
+
+    <section class="card">
+      <div class="summary">
+        <span id="summary" class="big" aria-live="polite">Checking…</span>
+      </div>
+      <p class="small muted" id="when"></p>
+      <div class="row">
+        <button id="run" type="button">Check again</button>
+        <label class="toggle"><input id="simulate" type="checkbox"> Simulate API changes</label>
+      </div>
+      <p class="small muted">"Simulate" changes the live responses the way a provider might (renames a field, changes a type) so you can see what happens when one breaks.</p>
+    </section>
+
+    <section id="fixes" class="card" hidden>
+      <h2>Code fixes</h2>
+      <div id="fixes-body"></div>
+    </section>
+
+    <div id="apis"></div>
+
+    <section class="card">
+      <h2>How it works</h2>
+      <ol class="small">
+        <li>Each API has a <strong>contract</strong>: the exact fields our code reads and their types (<code>apps/api-watch/contracts.js</code>).</li>
+        <li>Every day a GitHub Action calls each API and compares the response with its contract.</li>
+        <li>When a field is gone, it looks for a field with a similar name and the same type. If one clear match exists, and changing it can't affect any other API, it rewrites the code, runs the tests, and opens a pull request.</li>
+        <li>Anything else (a type change, a field removed outright, an unclear rename) becomes an issue for a person.</li>
+      </ol>
+    </section>
+
+    <footer class="attrib">Inspired by Y Combinator's Fall 2026 Request for Startups, "Self-Maintaining APIs".</footer>
+  </div>
+  <script src="contracts.js"></script>
+  <script src="drift.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
