@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Primer for parents</title>
+  <meta name="description" content="A free, patient reading and maths tutor for children aged 4 to 10. Try it for 2 weeks, 10 minutes a day.">
+  <meta property="og:title" content="Primer: a patient reading & maths tutor for ages 4–10">
+  <meta property="og:description" content="Free while we test it. 10 minutes a day. No download, no sign-up, no ads.">
+  <meta name="theme-color" content="#5b5bd6">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/base.css">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .hero { text-align: center; padding: 28px 0 8px; }
+    .hero .big { font-size: 4rem; line-height: 1; }
+    .hero h1 { font-size: 1.9rem; margin: 12px 0 8px; }
+    .hero p { font-size: 1.1rem; color: var(--muted); margin: 0 auto 20px; max-width: 520px; }
+    .pill { display: inline-block; background: var(--kid-soft); color: var(--kid); font-weight: 700; border-radius: 999px; padding: 4px 12px; font-size: 0.85rem; margin-bottom: 8px; }
+    a.go { display: inline-block; text-decoration: none; background: var(--kid); color: #fff; font-weight: 700; font-size: 1.25rem; padding: 14px 32px; border-radius: 999px; }
+    .grid3 { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .grid3 .card { margin: 0; }
+    .grid3 .ico { font-size: 2rem; }
+    .grid3 h3 { margin: 6px 0 4px; }
+    .grid3 p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; }
+    .steps li { counter-increment: s; position: relative; padding: 0 0 14px 44px; overflow-wrap: anywhere; }
+    .steps li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 30px; height: 30px; border-radius: 50%;
+      background: var(--kid); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    .faq details { border-top: 1px solid var(--border); padding: 10px 0; }
+    .faq summary { cursor: pointer; font-weight: 600; }
+    .faq p { margin: 8px 0 0; color: var(--muted); }
+    .flyer { text-align: center; }
+    .flyer img { width: 180px; height: 180px; background: #fff; padding: 8px; border-radius: 12px; }
+    .flyer .url { font-weight: 700; word-break: break-all; }
+    .center { text-align: center; }
+    @media print {
+      body { background: #fff; color: #000; }
+      .no-print, footer { display: none !important; }
+      .card { box-shadow: none; border-color: #ccc; break-inside: avoid; }
+      .flyer img { width: 220px; height: 220px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div class="big" aria-hidden="true">📚🦖🚀</div>
+      <span class="pill">Free family trial</span>
+      <h1>A patient tutor for reading and maths, ages 4–10</h1>
+      <p>Primer finds your child's level, teaches one small step at a time, and explains things a different way when they get stuck. 10 minutes a day.</p>
+      <a class="go no-print" href="index.html">▶ Start now (free)</a>
+      <p class="small muted" style="margin-top:12px">Works on any phone, tablet or computer. No download, no sign-up, no ads.</p>
+    </section>
+
+    <section class="grid3">
+      <div class="card"><div class="ico">🎯</div><h3>Right level, every question</h3><p>A short warm-up game finds where your child is. Each question then adapts to how they're doing, and even how long they take.</p></div>
+      <div class="card"><div class="ico">💡</div><h3>Never just "wrong"</h3><p>A mistake gets a picture, a story or step-by-step help, then another try. Primer learns which kind of help works for your child.</p></div>
+      <div class="card"><div class="ico">🦖</div><h3>Made around what they love</h3><p>Dinosaurs, space, animals, food… they count rockets and read about T. rexes. Everything is read aloud for children who can't read yet.</p></div>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+      <h2>Start in 2 minutes</h2>
+      <ol class="steps">
+        <li><strong>Open Primer</strong> on the device your child uses: <a href="index.html">arvindvinay.github.io/gryffindor-/apps/primer</a>. Tip: "Add to Home Screen" gives it an app icon.</li>
+        <li><strong>Add your child</strong>: a first name or nickname, age, and up to 3 things they love.</li>
+        <li><strong>Play the warm-up game</strong> together the first time (about 10 questions). After that, they can play alone.</li>
+        <li><strong>Check "For grown-ups"</strong> (bottom of the start screen) once a week to see what they learned and get ideas to try at home.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>The 2-week family trial</h2>
+      <p>Primer is new, and families like yours are shaping it. We're asking for:</p>
+      <ul class="acts">
+        <li><strong>10 minutes a day</strong>, most days, for 2 weeks. A routine helps (after breakfast, or before screen time).</li>
+        <li><strong>Honest feedback</strong> at the end: what your child liked, what was confusing, what you'd change. Just reply to whoever sent you this link.</li>
+      </ul>
+      <p class="small muted">It's free. There's nothing to buy and no card needed.</p>
+    </section>
+
+    <section class="card">
+      <h2>Safe and private</h2>
+      <ul class="acts">
+        <li>Only a first name and age are stored, <strong>on your device only</strong>. Nothing is sent to us.</li>
+        <li>No chat, no ads, no links out of the app, no in-app purchases.</li>
+        <li>Grown-up area behind a simple maths question. Set a daily time limit and a "no lessons after" time.</li>
+        <li>You can see every question your child answered, and why Primer chose it.</li>
+      </ul>
+    </section>
+
+    <section class="card faq">
+      <h2>Questions</h2>
+      <details><summary>What will my child learn?</summary><p>Maths: counting to 10 and 20, recognising numbers, more and less, adding and taking away, number bonds to 10, tens and ones, and the 2, 5 and 10 times tables. Reading: letter names, first sounds (phonics), blending 3-letter words, sight words, rhymes, spelling words, reading sentences and building sentences.</p></details>
+      <details><summary>Is it a replacement for school or reading together?</summary><p>No. It's practice that adapts to your child. The grown-up area suggests a simple activity to do together for whatever they're learning now.</p></details>
+      <details><summary>Can two children use it?</summary><p>Yes. Add each child on the start screen. Each one gets their own level and progress.</p></details>
+      <details><summary>What if we switch phones or clear the browser?</summary><p>For now, progress is saved only in the browser on that device, so use the same device during the trial. Accounts with backup are coming next.</p></details>
+      <details><summary>Does it need the internet?</summary><p>Only to open it. Lessons themselves don't send anything anywhere.</p></details>
+      <details><summary>Does it cost anything?</summary><p>No. It's free during the trial.</p></details>
+    </section>
+
+    <section class="card flyer">
+      <h2>Share with another family</h2>
+      <img src="qr-parents.svg" alt="QR code linking to this page">
+      <p>Scan with a phone camera, or open:</p>
+      <p class="url">arvindvinay.github.io/gryffindor-/apps/primer/parents.html</p>
+      <p class="no-print"><button type="button" class="secondary" onclick="window.print()">🖨️ Print this page as a flyer</button></p>
+    </section>
+
+    <p class="center no-print"><a class="go" href="index.html">▶ Start now</a></p>
+    <footer class="attrib">Primer · Free family trial · Everything stays on your device.</footer>
+  </div>
+</body>
+</html>
