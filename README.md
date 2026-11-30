@@ -33,6 +33,37 @@ code, so it's unit-tested in Node.
 2. Push to `claude/public-apis-repo-mjuqsh`, or run **Actions → Test and deploy apps → Run workflow**.
 3. The site is published at `https://<your-username>.github.io/gryffindor-/`.
 
+## Optional AI features (OmniRoute)
+
+Both apps can use your own [OmniRoute](https://github.com/cheaper-inference/OmniRoute)
+AI router, which gives one OpenAI-compatible API in front of many AI providers.
+
+- **Job Radar:** a **✨ Coach me** button on each job explains your fit, drafts a
+  cover-letter opener and suggests how to close your skill gaps. Only your skill list is
+  sent unless you tick **Send my résumé text**.
+- **SafeAir Daily:** a **✨ Your AI briefing** card on the Today tab turns today's
+  conditions and your health profile into a short briefing, and you can ask follow-up questions.
+
+With no OmniRoute set up, these features stay hidden and the apps work as before.
+The URL, model and key are saved only in your browser. There is no backend and no shared key.
+
+To set it up:
+
+```bash
+npm install -g omniroute
+# Allow the site to call it from the browser (add your Pages URL and/or local server):
+CORS_ALLOWED_ORIGINS=https://<your-username>.github.io,http://localhost:8000 omniroute
+```
+
+1. Open the OmniRoute dashboard (default `http://localhost:20128`) and connect at least one AI provider.
+2. In Job Radar open **✨ AI coach**, or in SafeAir open **⚙️ Settings → AI briefing**.
+3. Enter the URL (`http://localhost:20128`), add the API key if your OmniRoute requires one,
+   press **Test connection** and pick a model.
+
+Calling `http://localhost` from the published `https://` site works in Chrome, Edge and Firefox.
+Safari blocks it, so in Safari use the local server (`npm start`) or put OmniRoute behind HTTPS.
+The client is `assets/ai.js` and is unit-tested in `tests/ai.test.js`.
+
 ## Automatic updates of the API list
 
 `.github/workflows/sync-public-apis.yml` checks the original repo every day and commits any
@@ -48,6 +79,8 @@ git subtree pull --prefix=public-apis https://github.com/public-apis/public-apis
 - **SafeAir Daily** keeps everything (people, diary) on your device only. Alerts work only while the page is open. Alerts while the phone is
   locked need a small backend with push notifications (next step). Pollen data covers
   Europe only. The app gives general guidance, not medical advice.
-- **Job Radar** matches on keywords against about 100 known skills, not AI, so it can miss
-  skills phrased unusually. You can add missed skills by hand. An AI fit score (e.g. with
-  the Claude API) would need a small backend to keep the API key secret.
+- **Job Radar** fit scores match on keywords against about 100 known skills, so they can miss
+  skills phrased unusually. You can add missed skills by hand. The optional AI coach (above)
+  gives a written assessment per job but does not change the ranking.
+- **AI features** need each person to run or have access to their own OmniRoute. A shared,
+  hosted AI for all visitors would need a backend to keep keys and costs under control.

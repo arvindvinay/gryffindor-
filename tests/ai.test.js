@@ -1,0 +1,115 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const AI = require("../assets/ai.js");
+
+test("normalizeBaseUrl adds scheme and /v1, strips slashes", () => {
+  assert.equal(AI.normalizeBaseUrl("localhost:20128"), "http://localhost:20128/v1");
+  assert.equal(AI.normalizeBaseUrl("http://localhost:20128/"), "http://localhost:20128/v1");
+  assert.equal(AI.normalizeBaseUrl("https://ai.example.com/v1/"), "https://ai.example.com/v1");
+  assert.equal(AI.normalizeBaseUrl("https://ai.example.com/router"), "https://ai.example.com/router/v1");
+  assert.equal(AI.normalizeBaseUrl(""), "");
+  assert.equal(AI.normalizeBaseUrl("javascript:alert(1)"), "");
+  assert.equal(AI.normalizeBaseUrl("ftp://x"), "");
+});
+
+test("isConfigured needs a URL and a model", () => {
+  assert.equal(AI.isConfigured({ baseUrl: "localhost:20128", model: "" }), false);
+  assert.equal(AI.isConfigured({ baseUrl: "", model: "gpt" }), false);
+  assert.equal(AI.isConfigured({ baseUrl: "localhost:20128", model: "gpt" }), true);
+});
+
+test("parseSSE splits complete events and keeps the remainder", () => {
+  const r = AI.parseSSE('data: {"a":1}\n\ndata: {"b":2}\r\n\r\ndata: {"c"');
+  assert.deepEqual(r.events, ['{"a":1}', '{"b":2}']);
+  assert.equal(r.rest, 'data: {"c"');
+  assert.deepEqual(AI.parseSSE(": keep-alive\n\ndata: [DONE]\n\n").events, ["[DONE]"]);
+});
+
+test("deltaText reads streaming and non-streaming shapes", () => {
+  assert.equal(AI.deltaText({ choices: [{ delta: { content: "Hi" } }] }), "Hi");
+  assert.equal(AI.deltaText({ choices: [{ message: { content: "Hello" } }] }), "Hello");
+  assert.equal(AI.deltaText({ choices: [{ delta: {} }] }), "");
+  assert.equal(AI.deltaText({}), "");
+});
+
+function sseResponse(chunks) {
+  const enc = new TextEncoder();
+  const stream = new ReadableStream({
+    start(c) { chunks.forEach((x) => c.enqueue(enc.encode(x))); c.close(); }
+  });
+  return new Response(stream, { status: 200, headers: { "content-type": "text/event-stream" } });
+}
+
+test("chat streams tokens, sends auth and model", async () => {
+  let sent;
+  const fetch = async (url, init) => {
+    sent = { url, init };
+    return sseResponse([
+      'data: {"choices":[{"delta":{"content":"Hel"}}]}\n\ndata: {"choices":[{"del',
+      'ta":{"content":"lo"}}]}\n\n',
+      "data: [DONE]\n\n"
+    ]);
+  };
+  const seen = [];
+  const out = await AI.chat({ baseUrl: "localhost:20128", apiKey: "k1", model: "m1" },
+    [{ role: "user", content: "hi" }], { fetch, onToken: (t) => seen.push(t) });
+  assert.equal(out, "Hello");
+  assert.equal(seen[seen.length - 1], "Hello");
+  assert.equal(sent.url, "http://localhost:20128/v1/chat/completions");
+  assert.equal(sent.init.headers.Authorization, "Bearer k1");
+  const body = JSON.parse(sent.init.body);
+  assert.equal(body.model, "m1");
+  assert.equal(body.stream, true);
+});
+
+test("chat falls back to a plain JSON reply", async () => {
+  const fetch = async () => new Response(JSON.stringify({ choices: [{ message: { content: "Plain" } }] }),
+    { status: 200, headers: { "content-type": "application/json" } });
+  assert.equal(await AI.chat({ baseUrl: "http://x", model: "m" }, [], { fetch }), "Plain");
+});
+
+test("chat gives friendly errors", async () => {
+  const cfg = { baseUrl: "http://x", model: "m" };
+  await assert.rejects(AI.chat(cfg, [], { fetch: async () => new Response("{}", { status: 401 }) }), /API key/);
+  await assert.rejects(AI.chat(cfg, [], { fetch: async () => { throw new TypeError("Failed to fetch"); } }), /Couldn't reach OmniRoute/);
+  await assert.rejects(AI.chat({ baseUrl: "", model: "" }, []), /Set up OmniRoute/);
+});
+
+test("listModels returns sorted ids", async () => {
+  const fetch = async (url) => {
+    assert.equal(url, "http://localhost:20128/v1/models");
+    return new Response(JSON.stringify({ data: [{ id: "z" }, { id: "a" }] }), { status: 200 });
+  };
+  assert.deepEqual(await AI.listModels({ baseUrl: "localhost:20128" }, { fetch }), ["a", "z"]);
+});
+
+test("jobCoachMessages only includes the résumé when given", () => {
+  const job = { title: "React Dev", company: "Acme", description: "React and AWS" };
+  const without = AI.jobCoachMessages({ job, skills: ["React"], missing: ["AWS"], matched: ["React"], score: 80 });
+  assert.equal(without[0].role, "system");
+  assert.match(without[1].content, /React Dev/);
+  assert.match(without[1].content, /lack: AWS/);
+  assert.doesNotMatch(without[1].content, /Résumé/);
+  const withCv = AI.jobCoachMessages({ job, skills: [], resume: "SECRET-CV" });
+  assert.match(withCv[1].content, /SECRET-CV/);
+});
+
+test("safetyBriefingMessages lists conditions", () => {
+  const m = AI.safetyBriefingMessages({
+    name: "Me", place: "Delhi, India", score: 42, verdict: "Go with care",
+    profiles: ["Asthma / lung condition"],
+    hazards: [{ label: "Air quality", value: "AQI 180", level: "high" }]
+  });
+  assert.match(m[1].content, /42\/100/);
+  assert.match(m[1].content, /Air quality: AQI 180 \(high risk\)/);
+  assert.match(m[1].content, /Asthma/);
+});
+
+test("replyHtml escapes HTML and tidies Markdown", () => {
+  const h = AI.replyHtml("## Fit:\n**Strong** <script>x</script>\n* one");
+  assert.ok(!h.includes("<script>"));
+  assert.ok(h.includes("&lt;script&gt;"));
+  assert.ok(h.includes("<b>Fit:</b>"));
+  assert.ok(h.includes("<b>Strong</b>"));
+  assert.ok(h.includes("- one"));
+});
