@@ -33,7 +33,9 @@
           <li><strong>Finds the right level.</strong> A short check (about 10 questions) works out where your child is.</li>
           <li><strong>Adapts every question.</strong> It tracks how sure it is that each skill is learned, moves on when it is, and brings old skills back so they stick.</li>
           <li><strong>Reads everything aloud</strong>, so children who can't read yet can use it alone.</li>
-          <li><strong>Helps instead of just marking wrong.</strong> A wrong answer gets a hint and another try.</li>
+          <li><strong>Re-teaches, never just "wrong".</strong> A mistake gets an explanation with pictures, a story or steps (whichever works best for your child) and another try.</li>
+          <li><strong>Uses what they love.</strong> Dinosaurs, space, animals… lessons are themed on their interests.</li>
+          <li><strong>Grown-ups stay in charge.</strong> Weekly summary, at-home activities, alerts, time limits, and a record of every answer.</li>
           <li><strong>Private and safe.</strong> No chat, no ads, no links out. Everything stays on this device.</li>
         </ul>
       </div>
@@ -50,6 +52,8 @@
           <option value="4">4</option><option value="5" selected>5</option><option value="6">6</option>
           <option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
         </select>
+        <p class="mt label">What do they love? <span class="muted small">(up to 3, lessons use these)</span></p>
+        <div id="interests" class="interests"></div>
         <p class="mt label">Pick a buddy</p>
         <div id="avatars" class="avatars" role="radiogroup" aria-label="Buddy"></div>
         <p class="small muted">Only a name and age are stored, on this device only.</p>
@@ -68,6 +72,7 @@
         <h2 id="home-hi"></h2>
         <p id="home-stars" class="stars-line"></p>
         <button id="btn-start" class="go" type="button">▶ Let's learn!</button>
+        <p id="home-limit" class="limit" hidden></p>
         <p><button id="btn-switch" class="link" type="button">Switch child</button></p>
       </div>
     </section>
@@ -80,10 +85,10 @@
         <button id="btn-say" class="icon-btn" type="button" aria-label="Hear it again">🔊</button>
       </div>
       <p id="banner" class="banner" hidden></p>
-      <div class="q card">
+      <div id="q-card" class="q card">
         <div id="q-visual" class="q-visual" aria-hidden="true"></div>
         <p id="q-prompt" class="q-prompt" aria-live="polite"></p>
-        <div id="q-hint" class="hint" hidden></div>
+        <div id="q-teach" class="teach" aria-live="polite" hidden></div>
         <div id="q-options" class="options"></div>
         <div id="q-build" class="build" hidden>
           <div id="slots" class="slots"></div>
@@ -137,6 +142,7 @@
 
     <footer class="attrib">Built for Y Combinator's Request for Startups "The Primer". Everything stays on this device.</footer>
   </div>
+  <script src="../../assets/ai.js"></script>
   <script src="engine.js"></script>
   <script src="app.js"></script>
 </body>
