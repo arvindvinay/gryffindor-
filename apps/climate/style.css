@@ -65,7 +65,7 @@
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 
 body {
   margin: 0;
@@ -76,8 +76,9 @@ body {
 }
 
 a { color: var(--accent); }
-button { font: inherit; color: inherit; cursor: pointer; }
-input, select, textarea { font: inherit; color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+a { touch-action: manipulation; }
+input, select, textarea { font: inherit; font-size: max(16px, 1em); color: inherit; }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -92,7 +93,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .app {
   max-width: 880px;
   margin: 0 auto;
-  padding: 0 16px calc(96px + env(safe-area-inset-bottom));
+  padding: 0 calc(16px + env(safe-area-inset-right, 0px)) calc(96px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left, 0px));
 }
 
 /* ---------- app bar & people ---------- */
@@ -103,7 +104,7 @@ input, select, textarea { font: inherit; color: inherit; }
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 0 8px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 0 8px;
   background: linear-gradient(var(--bg) 70%, transparent);
 }
 .brand { font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; display: flex; align-items: center; gap: 6px; }
@@ -121,7 +122,7 @@ input, select, textarea { font: inherit; color: inherit; }
   font-size: 1.05rem;
   transition: transform 0.15s ease, background 0.15s;
 }
-.icon-btn:hover { background: var(--surface-2); }
+@media (hover: hover) and (pointer: fine) { .icon-btn:hover { background: var(--surface-2); } }
 .icon-btn:active { transform: scale(0.94); }
 
 .people-bar {
@@ -235,7 +236,7 @@ input, select, textarea { font: inherit; color: inherit; }
   backdrop-filter: blur(6px);
   transition: background 0.15s, transform 0.15s;
 }
-.pill-btn:hover { background: rgba(255, 255, 255, 0.28); }
+@media (hover: hover) and (pointer: fine) { .pill-btn:hover { background: rgba(255, 255, 255, 0.28); } }
 .pill-btn:active { transform: scale(0.96); }
 .pill-btn.spin { animation: spin 0.8s linear infinite; }
 
@@ -251,7 +252,7 @@ input, select, textarea { font: inherit; color: inherit; }
   background: color-mix(in srgb, var(--l3) 12%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--l3) 45%, transparent);
   font-weight: 600;
-  animation: rise 0.4s ease both;
+  animation: rise 0.4s ease backwards;
 }
 .alerts p { margin: 2px 0; }
 
@@ -339,7 +340,7 @@ input, select, textarea { font: inherit; color: inherit; }
   box-shadow: var(--shadow);
   overflow: hidden;
   transition: transform 0.15s ease, border-color 0.15s;
-  animation: rise 0.4s ease both;
+  animation: rise 0.4s ease backwards;
 }
 .tile::after {
   content: "";
@@ -348,7 +349,7 @@ input, select, textarea { font: inherit; color: inherit; }
   height: 4px;
   background: var(--c);
 }
-.tile:hover { transform: translateY(-2px); }
+@media (hover: hover) and (pointer: fine) { .tile:hover { transform: translateY(-2px); } }
 .tile[aria-expanded="true"] { border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent); }
 .tile .t-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; color: var(--muted); font-weight: 600; }
 .tile .t-emoji { font-size: 1.3rem; }
@@ -390,7 +391,7 @@ input, select, textarea { font: inherit; color: inherit; }
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
-  animation: rise 0.4s ease both;
+  animation: rise 0.4s ease backwards;
 }
 .tip .ti { font-size: 1.5rem; line-height: 1; }
 .tip b { display: block; font-size: 0.95rem; }
@@ -484,7 +485,7 @@ input, select, textarea { font: inherit; color: inherit; }
   box-shadow: var(--shadow);
   position: relative;
   overflow: hidden;
-  animation: rise 0.4s ease both;
+  animation: rise 0.4s ease backwards;
 }
 .day::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); }
 .day .dname { font-weight: 800; }
@@ -523,7 +524,7 @@ input, select, textarea { font: inherit; color: inherit; }
   transition: transform 0.15s, border-color 0.15s;
 }
 .feeling span { font-size: 2rem; transition: transform 0.2s; }
-.feeling:hover span { transform: scale(1.15) rotate(-4deg); }
+@media (hover: hover) and (pointer: fine) { .feeling:hover span { transform: scale(1.15) rotate(-4deg); } }
 .feeling[aria-checked="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .feeling[aria-checked="true"] span { transform: scale(1.15); }
 
@@ -565,7 +566,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, va
   font-weight: 700;
   transition: transform 0.15s, filter 0.15s;
 }
-.btn:hover { filter: brightness(1.06); }
+@media (hover: hover) and (pointer: fine) { .btn:hover { filter: brightness(1.06); } }
 .btn:active { transform: scale(0.97); }
 .btn.ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
 .btn.danger { color: var(--danger); }
@@ -614,9 +615,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, va
   text-align: left;
   width: 100%;
   transition: transform 0.15s, border-color 0.15s;
-  animation: rise 0.4s ease both;
+  animation: rise 0.4s ease backwards;
 }
-.fam:hover { transform: translateY(-2px); border-color: var(--c); }
+@media (hover: hover) and (pointer: fine) { .fam:hover { transform: translateY(-2px); border-color: var(--c); } }
 .fam.active { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
 .mini-ring { position: relative; flex: 0 0 56px; height: 56px; }
 .mini-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
@@ -634,6 +635,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, va
 dialog.sheet {
   width: min(560px, calc(100vw - 24px));
   max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
   padding: 20px;
   border: 1px solid var(--border);
   border-radius: 22px;
@@ -681,7 +683,8 @@ details summary { cursor: pointer; }
   overflow: auto;
 }
 .suggestions li { padding: 10px 12px; border-radius: 8px; cursor: pointer; }
-.suggestions li:hover, .suggestions li.active { background: var(--surface-2); }
+.suggestions li.active { background: var(--surface-2); }
+@media (hover: hover) and (pointer: fine) { .suggestions li:hover { background: var(--surface-2); } }
 
 /* ---------- toast & footer ---------- */
 .toast {
@@ -734,3 +737,8 @@ details summary { cursor: pointer; }
 .ai-via { display: block; margin-top: 6px; white-space: normal; }
 .ai-auto { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-weight: 600; }
 #ai-backups { margin-bottom: 0; }
+
+/* Press feedback for touch: tappable cards and chips respond on finger-down. */
+.tile, .fam, .person-pill, .chip, .feeling { transition-property: transform, border-color, box-shadow, background; }
+.tile:active, .fam:active { transform: scale(0.98); transition-duration: 0.1s; }
+.person-pill:active, .chip:active, .feeling:active { transform: scale(0.96); transition-duration: 0.1s; }

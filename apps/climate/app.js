@@ -24,7 +24,11 @@
   var cache = {};          // personId -> { data, at }  (kept in memory + storage for instant start)
   var notified = {};
 
+  // DEV ONLY: break-ui fixtures (dev-fixtures.js, localhost + ?data=...). Never saves.
+  var FIXTURE = window.SAFEAIR_FIXTURE || null;
+
   function load() {
+    if (FIXTURE) { Object.keys(FIXTURE).forEach(function (k) { store[k] = FIXTURE[k]; }); return; }
     try {
       var raw = localStorage.getItem(STORE_KEY);
       if (raw) {
@@ -58,6 +62,7 @@
   }
 
   function save() {
+    if (FIXTURE) return;
     try {
       var slim = {};
       Object.keys(cache).forEach(function (id) { if (personById(id)) slim[id] = cache[id]; });
@@ -231,6 +236,8 @@
     else document.documentElement.removeAttribute("data-theme");
     var dark = t === "dark" || (t === "system" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
     $("theme-btn").textContent = dark ? "☀️" : "🌙";
+    // Status bar follows the in-app theme toggle, not just the OS setting.
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.setAttribute("content", dark ? "#0b0f17" : "#f3f5f8"); });
     $("theme-btn").setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
   }
 

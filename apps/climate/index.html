@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SafeAir Daily</title>
   <meta name="description" content="Your personal daily safety check for heat, air quality, UV, pollen and earthquakes, with an activity planner, 5-day outlook and health diary.">
-  <meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f5f8">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0f17">
+  <meta name="color-scheme" content="light dark">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
@@ -67,7 +69,7 @@
           <div id="ai-out" class="ai-out" aria-live="polite"></div>
           <form id="ai-ask" class="ai-ask" hidden>
             <label for="ai-q" class="sr-only">Ask a follow-up question</label>
-            <input id="ai-q" type="text" maxlength="300" autocomplete="off" placeholder="Ask a follow-up, e.g. Is 6pm OK for a run?">
+            <input id="ai-q" type="text" enterkeyhint="send" maxlength="300" autocomplete="off" placeholder="Ask a follow-up, e.g. Is 6pm OK for a run?">
             <button class="btn" type="submit">Ask</button>
           </form>
           <p class="small muted ai-note">AI-generated from today's data. General guidance, not medical advice.</p>
@@ -123,7 +125,7 @@
           </div>
           <div class="field">
             <label class="label" for="diary-note">Note (optional)</label>
-            <input id="diary-note" type="text" maxlength="140" placeholder="e.g. Walked to work, felt tight chest">
+            <input id="diary-note" type="text" enterkeyhint="done" maxlength="140" placeholder="e.g. Walked to work, felt tight chest">
           </div>
           <div class="row">
             <button id="diary-save" class="btn" type="button">Save today's entry</button>
@@ -168,11 +170,11 @@
         <p class="welcome" id="welcome">👋 Welcome! Let's set up your daily safety check. It takes 20 seconds.</p>
         <div class="field">
           <label class="label" for="p-name">Name</label>
-          <input id="p-name" type="text" placeholder="e.g. Me, Mum, Dad" autocomplete="off" maxlength="30">
+          <input id="p-name" type="text" enterkeyhint="next" autocapitalize="words" placeholder="e.g. Me, Mum, Dad" autocomplete="off" maxlength="30">
         </div>
         <div class="field city-box">
           <label class="label" for="p-city">City</label>
-          <input id="p-city" type="search" placeholder="Search a city…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="p-city-results">
+          <input id="p-city" type="search" enterkeyhint="search" placeholder="Search a city…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="p-city-results">
           <ul id="p-city-results" class="suggestions" role="listbox" hidden></ul>
           <button id="p-locate" class="link-btn" type="button">📍 Use my current location</button>
           <div id="p-city-picked" class="picked muted small"></div>
@@ -189,7 +191,7 @@
           <div class="grid2">
             <div>
               <label class="small" for="p-aqi">Alert when air quality (AQI) is above</label>
-              <input id="p-aqi" type="number" min="0" max="500" step="5" placeholder="e.g. 100">
+              <input id="p-aqi" type="number" inputmode="numeric" min="0" max="500" step="5" placeholder="e.g. 100">
             </div>
             <div>
               <label class="small" for="p-heat">Alert when it feels hotter than (<span class="unit">°C</span>)</label>
@@ -271,6 +273,10 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="../../assets/ai.js"></script>
+  <script>
+    /* DEV ONLY: worst-case data toggle (break-ui). Loads only on localhost with ?data=... */
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]data=/.test(location.search)) document.write('<script src="dev-fixtures.js"><\/script>');
+  </script>
   <script src="risk.js"></script>
   <script src="app.js"></script>
 </body>
