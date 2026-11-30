@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Primer</title>
+  <meta name="description" content="A patient tutor that teaches children aged 4 to 10 to read, spell and do maths, one step at a time.">
+  <meta name="theme-color" content="#5b5bd6">
+  <link rel="stylesheet" href="../../assets/base.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- Who's learning -->
+    <section id="v-who" class="view">
+      <header class="top">
+        <div>
+          <h1>Primer</h1>
+          <p>Reading, spelling and maths for ages 4–10. One small step at a time.</p>
+        </div>
+        <a class="home" href="../../index.html">← All apps</a>
+      </header>
+      <h2 class="center">Who's learning today?</h2>
+      <div id="kids" class="kids"></div>
+      <div class="center">
+        <button id="btn-add" class="secondary" type="button">＋ Add a child</button>
+        <button id="btn-grownups" class="link" type="button">For grown-ups</button>
+      </div>
+      <div class="card pitch">
+        <h3>How Primer teaches</h3>
+        <ul class="small">
+          <li><strong>Finds the right level.</strong> A short check (about 10 questions) works out where your child is.</li>
+          <li><strong>Adapts every question.</strong> It tracks how sure it is that each skill is learned, moves on when it is, and brings old skills back so they stick.</li>
+          <li><strong>Reads everything aloud</strong>, so children who can't read yet can use it alone.</li>
+          <li><strong>Helps instead of just marking wrong.</strong> A wrong answer gets a hint and another try.</li>
+          <li><strong>Private and safe.</strong> No chat, no ads, no links out. Everything stays on this device.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Add a child -->
+    <section id="v-add" class="view" hidden>
+      <div class="card">
+        <h2>Add a child</h2>
+        <label for="kid-name">First name or nickname</label>
+        <input id="kid-name" type="text" maxlength="20" autocomplete="off" placeholder="e.g. Mia">
+        <label for="kid-age" class="mt">Age</label>
+        <select id="kid-age">
+          <option value="4">4</option><option value="5" selected>5</option><option value="6">6</option>
+          <option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+        </select>
+        <p class="mt label">Pick a buddy</p>
+        <div id="avatars" class="avatars" role="radiogroup" aria-label="Buddy"></div>
+        <p class="small muted">Only a name and age are stored, on this device only.</p>
+        <div class="row">
+          <button id="add-save" type="button">Start the level check</button>
+          <button id="add-cancel" class="secondary" type="button">Cancel</button>
+        </div>
+        <p id="add-err" class="error" hidden></p>
+      </div>
+    </section>
+
+    <!-- Child home -->
+    <section id="v-home" class="view" hidden>
+      <div class="kid-home">
+        <div id="home-avatar" class="avatar-big" aria-hidden="true"></div>
+        <h2 id="home-hi"></h2>
+        <p id="home-stars" class="stars-line"></p>
+        <button id="btn-start" class="go" type="button">▶ Let's learn!</button>
+        <p><button id="btn-switch" class="link" type="button">Switch child</button></p>
+      </div>
+    </section>
+
+    <!-- Lesson / placement player -->
+    <section id="v-lesson" class="view" hidden>
+      <div class="lesson-top">
+        <button id="btn-quit" class="icon-btn" type="button" aria-label="Stop lesson">✕</button>
+        <div id="dots" class="dots" aria-hidden="true"></div>
+        <button id="btn-say" class="icon-btn" type="button" aria-label="Hear it again">🔊</button>
+      </div>
+      <p id="banner" class="banner" hidden></p>
+      <div class="q card">
+        <div id="q-visual" class="q-visual" aria-hidden="true"></div>
+        <p id="q-prompt" class="q-prompt" aria-live="polite"></p>
+        <div id="q-hint" class="hint" hidden></div>
+        <div id="q-options" class="options"></div>
+        <div id="q-build" class="build" hidden>
+          <div id="slots" class="slots"></div>
+          <div id="tiles" class="tiles"></div>
+          <button id="btn-clear" class="secondary small-btn" type="button">↺ Start again</button>
+        </div>
+        <button id="btn-next" class="go" type="button" hidden>Next ▶</button>
+      </div>
+    </section>
+
+    <!-- Lesson finished -->
+    <section id="v-done" class="view" hidden>
+      <div class="kid-home">
+        <div class="avatar-big" aria-hidden="true">🎉</div>
+        <h2 id="done-title"></h2>
+        <p id="done-stars" class="stars-line"></p>
+        <p id="done-note" class="muted"></p>
+        <button id="btn-again" class="go" type="button">▶ One more!</button>
+        <p><button id="btn-finish" class="link" type="button">I'm done for now</button></p>
+      </div>
+    </section>
+
+    <!-- Grown-up gate -->
+    <section id="v-gate" class="view" hidden>
+      <div class="card narrow">
+        <h2>For grown-ups</h2>
+        <p>To continue, answer this:</p>
+        <p id="gate-q" class="gate-q"></p>
+        <input id="gate-a" type="number" inputmode="numeric" aria-label="Answer">
+        <div class="row mt">
+          <button id="gate-ok" type="button">Continue</button>
+          <button id="gate-cancel" class="secondary" type="button">Back</button>
+        </div>
+        <p id="gate-err" class="error" hidden>Not quite. Try again.</p>
+      </div>
+    </section>
+
+    <!-- Parent dashboard -->
+    <section id="v-parent" class="view" hidden>
+      <header class="top">
+        <div>
+          <h1>Progress</h1>
+          <p>What each child has learned and what's next.</p>
+        </div>
+        <button id="parent-close" class="secondary" type="button">Back to kids</button>
+      </header>
+      <div id="parent-tabs" class="chips"></div>
+      <div id="parent-body"></div>
+      <p id="parent-empty" class="muted" hidden>No children yet. Add one from the start screen.</p>
+    </section>
+
+    <footer class="attrib">Built for Y Combinator's Request for Startups "The Primer". Everything stays on this device.</footer>
+  </div>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
