@@ -163,10 +163,11 @@
     }).join("");
   }
 
-  function filtered() {
+  function filtered(over) {
+    over = over || {};
     var q = $("q").value.trim().toLowerCase();
-    var min = Number($("min-score").value);
-    var remoteOnly = $("remote-only").checked;
+    var min = "min" in over ? over.min : Number($("min-score").value);
+    var remoteOnly = "remote" in over ? over.remote : $("remote-only").checked;
     var savedOnly = $("saved-only").checked;
     return state.ranked.filter(function (j) {
       if (savedOnly && !state.saved[j.id]) return false;
@@ -295,8 +296,30 @@
     $("count").textContent = list.length + " of " + state.ranked.length + " jobs match your filters" +
       (state.failed && state.failed.length ? " (couldn't load: " + state.failed.join(", ") + ")" : "") + ".";
     $("results").innerHTML = list.slice(0, state.shown).map(jobHtml).join("") ||
-      '<p class="muted">No jobs match these filters. Try lowering the minimum fit or turning off “Remote only”.</p>';
+      '<p class="muted">No jobs match these filters.</p>';
     $("more").hidden = list.length <= state.shown;
+    renderWiden(list.length);
+  }
+
+  // When few jobs pass the filters, offer one-tap ways to see more, with how many each adds.
+  function renderWiden(shown) {
+    var box = $("widen");
+    var opts = [];
+    if (shown < 8 && !$("saved-only").checked) {
+      var min = Number($("min-score").value);
+      var lower = min > 40 ? 40 : min > 0 ? 0 : null;
+      if (lower !== null) {
+        var n = filtered({ min: lower }).length - shown;
+        if (n > 0) opts.push('<button type="button" class="secondary" data-widen="min" data-v="' + lower + '">Show ' +
+          (lower ? lower + "%+" : "any") + " fit (+" + n + ")</button>");
+      }
+      if ($("remote-only").checked) {
+        var r = filtered({ remote: false }).length - shown;
+        if (r > 0) opts.push('<button type="button" class="secondary" data-widen="remote">Include on-site jobs (+' + r + ")</button>");
+      }
+    }
+    box.hidden = !opts.length;
+    box.innerHTML = opts.length ? '<span class="small muted">Only ' + shown + (shown === 1 ? " job matches" : " jobs match") + ". See more:</span>" + opts.join("") : "";
   }
 
   function toggleSave(id) {
@@ -378,6 +401,14 @@
       $(id).addEventListener(id === "q" ? "input" : "change", function () { state.shown = PAGE; renderResults(); });
     });
     $("more").addEventListener("click", function () { state.shown += PAGE; renderResults(); });
+    $("widen").addEventListener("click", function (ev) {
+      var b = ev.target.closest("button[data-widen]");
+      if (!b) return;
+      if (b.dataset.widen === "min") $("min-score").value = b.dataset.v;
+      else $("remote-only").checked = false;
+      state.shown = PAGE;
+      renderResults();
+    });
     $("results").addEventListener("click", function (ev) {
       var b = ev.target.closest("button[data-save]");
       if (b) toggleSave(b.getAttribute("data-save"));

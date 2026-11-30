@@ -63,3 +63,49 @@ test("role bonus never reaches 100% while a skill is missing", () => {
   assert.equal(Fit.fit(["React", "TypeScript", "GraphQL"], job, { roles: ["react"] }).score, 100);
   assert.ok(!Fit.extractSkills("Next.js").includes("JavaScript"));
 });
+
+test("accented letters are word characters (no TypeScript inside German words)", () => {
+  assert.ok(!Fit.extractSkills("Unterstützung bei der Liquiditätsplanung").includes("TypeScript"));
+  assert.ok(!Fit.extractSkills("Qualitätsanspruch täglich").includes("TypeScript"));
+  assert.ok(Fit.extractSkills("Stack: JS/TS, React").includes("TypeScript"));
+  assert.ok(!Fit.extractSkills("bottles of 500 ml").includes("Machine Learning"));
+  assert.ok(!Fit.extractSkills("we ship containers worldwide").includes("Docker"));
+});
+
+test("implied skills: React/TypeScript developers aren't told they lack JavaScript", () => {
+  const job = { title: "Frontend Engineer", tags: ["javascript", "html", "css"], description: "JavaScript, HTML and CSS." };
+  const f = Fit.fit(["React", "TypeScript"], job);
+  assert.ok(f.matched.includes("JavaScript") && f.matched.includes("HTML/CSS"));
+  assert.deepEqual(f.missing, []);
+  assert.ok(Fit.withImplied(["Django"]).includes("Python"));
+  assert.ok(Fit.withImplied(["Next.js"]).includes("JavaScript"));
+});
+
+test("broad words in descriptions are not requirements", () => {
+  const job = { title: "Frontend Engineer", tags: ["react"], description: "React. Security matters. Work with our sales team. Great communication skills." };
+  const f = Fit.fit(["React"], job);
+  for (const s of ["Security", "Sales", "Communication"]) assert.ok(!f.jobSkills.includes(s), s);
+  const sales = Fit.fit(["Sales"], { title: "Sales Manager", tags: ["sales"], description: "" });
+  assert.ok(sales.matched.includes("Sales"));
+});
+
+test("one shared skill is not a near-perfect match", () => {
+  const f = Fit.fit(["Python"], { title: "Data Academy", tags: [], description: "Learn Python." });
+  assert.ok(f.score < 80, "score " + f.score);
+});
+
+test("role matching handles spellings and synonyms", () => {
+  assert.ok(Fit.roleMatch("Senior Front-End Engineer", ["frontend developer"]));
+  assert.ok(Fit.roleMatch("Full Stack Developer (React)", ["fullstack"]));
+  assert.ok(Fit.roleMatch("React Engineer", ["react developer"]));
+  assert.ok(Fit.roleMatch("Backend-Entwickler (m/w/d)", ["backend developer"]));
+  assert.ok(!Fit.roleMatch("Senior Product Designer", ["frontend", "react developer"]));
+  assert.ok(!Fit.roleMatch("Data Engineer", ["data analyst"]));
+});
+
+test("non-matching roles rank below matching ones", () => {
+  const roles = ["frontend developer"];
+  const designer = Fit.fit(["React", "Figma"], { title: "Senior Product Designer", tags: [], description: "Figma, React, UX design" }, { roles });
+  const fe = Fit.fit(["React", "Figma"], { title: "Frontend Engineer", tags: [], description: "React and Figma" }, { roles });
+  assert.ok(fe.score > designer.score + 20, fe.score + " vs " + designer.score);
+});

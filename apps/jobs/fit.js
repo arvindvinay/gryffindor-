@@ -67,7 +67,7 @@
     "BigQuery": ["bigquery"],
     "Pandas": ["pandas"],
     "NumPy": ["numpy"],
-    "Machine Learning": ["machine learning", "ml engineer", "ml"],
+    "Machine Learning": ["machine learning", "ml engineer", "ml engineering", "ml models"],
     "Deep Learning": ["deep learning"],
     "PyTorch": ["pytorch"],
     "TensorFlow": ["tensorflow", "keras"],
@@ -84,7 +84,7 @@
     "AWS": ["aws", "amazon web services"],
     "GCP": ["gcp", "google cloud"],
     "Azure": ["azure"],
-    "Docker": ["docker", "containers"],
+    "Docker": ["docker", "containerization", "containerisation"],
     "Kubernetes": ["kubernetes", "k8s"],
     "Terraform": ["terraform"],
     "CI/CD": ["ci/cd", "ci cd", "github actions", "gitlab ci", "jenkins", "circleci"],
@@ -97,22 +97,22 @@
     "Agile": ["agile", "scrum", "kanban"],
     "System Design": ["system design", "distributed systems", "scalability"],
     // Product, design, business
-    "Product Management": ["product management", "product manager", "roadmap", "product owner"],
+    "Product Management": ["product management", "product manager", "product owner"],
     "UX/UI Design": ["ux", "ui design", "ux design", "user experience", "user research", "ui/ux", "ux/ui"],
     "Figma": ["figma"],
     "Adobe Creative Suite": ["photoshop", "illustrator", "adobe xd", "indesign", "after effects", "premiere pro"],
     "SEO": ["seo", "search engine optimization"],
     "Content Writing": ["content writing", "copywriting", "copywriter", "content marketing", "technical writing"],
-    "Digital Marketing": ["digital marketing", "performance marketing", "google ads", "facebook ads", "paid social", "sem", "ppc"],
+    "Digital Marketing": ["digital marketing", "performance marketing", "google ads", "facebook ads", "paid social", "ppc"],
     "Social Media": ["social media"],
     "Email Marketing": ["email marketing", "mailchimp", "klaviyo"],
     "Sales": ["sales", "business development", "account executive", "lead generation"],
     "CRM": ["crm", "salesforce", "hubspot"],
     "Customer Support": ["customer support", "customer service", "zendesk", "intercom", "helpdesk"],
     "Customer Success": ["customer success", "account management"],
-    "Project Management": ["project management", "project manager", "jira", "asana", "pmp"],
+    "Project Management": ["project management", "project manager", "pmp", "prince2"],
     "Finance": ["accounting", "bookkeeping", "financial analysis", "financial modelling", "financial modeling", "quickbooks"],
-    "Recruiting": ["recruiting", "recruitment", "talent acquisition", "sourcing"],
+    "Recruiting": ["recruiting", "recruitment", "talent acquisition", "recruiter"],
     "Communication": ["communication skills", "stakeholder management", "presentation skills"],
     // Languages (human)
     "English": ["english", "fluent english"],
@@ -123,13 +123,64 @@
 
   function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 
-  // Pre-compile one regex per skill. Boundaries treat letters, digits, + and # (and a
-  // leading dot) as "word" characters, so "java" doesn't match "javascript" and the
-  // "js" in "next.js" isn't counted as JavaScript.
+  // Pre-compile one regex per skill. Boundaries treat letters (in any alphabet, so the "ts"
+  // in German "liquiditäts" is not TypeScript), digits, + and # (and a leading dot) as "word"
+  // characters, so "java" doesn't match "javascript" and the "js" in "next.js" isn't JavaScript.
   var MATCHERS = Object.keys(SKILLS).map(function (name) {
     var alts = SKILLS[name].map(escapeRe).join("|");
-    return { name: name, re: new RegExp("(^|[^a-z0-9+#.])(?:" + alts + ")(?![a-z0-9+#]|\\.[a-z0-9])", "i") };
+    return { name: name, re: new RegExp("(^|[^\\p{L}\\p{N}+#.])(?:" + alts + ")(?![\\p{L}\\p{N}+#]|\\.[\\p{L}\\p{N}])", "iu") };
   });
+
+  /* Knowing one skill implies another: React or TypeScript developers know JavaScript, etc. */
+  var IMPLIES = {
+    "TypeScript": ["JavaScript"],
+    "React": ["JavaScript", "HTML/CSS"],
+    "React Native": ["JavaScript", "React"],
+    "Next.js": ["JavaScript", "React", "HTML/CSS"],
+    "Vue": ["JavaScript", "HTML/CSS"],
+    "Angular": ["JavaScript", "TypeScript", "HTML/CSS"],
+    "Svelte": ["JavaScript", "HTML/CSS"],
+    "Redux": ["JavaScript", "React"],
+    "Tailwind": ["HTML/CSS"],
+    "Node.js": ["JavaScript"],
+    "Express": ["JavaScript", "Node.js"],
+    "Django": ["Python"],
+    "Flask": ["Python"],
+    "FastAPI": ["Python"],
+    "Pandas": ["Python"],
+    "NumPy": ["Python"],
+    "PyTorch": ["Python", "Machine Learning"],
+    "TensorFlow": ["Python", "Machine Learning"],
+    "Spring": ["Java"],
+    "Rails": ["Ruby"],
+    "Laravel": ["PHP"],
+    ".NET": ["C#"],
+    "Flutter": ["Dart"],
+    "PostgreSQL": ["SQL"],
+    "MySQL": ["SQL"],
+    "Snowflake": ["SQL"],
+    "BigQuery": ["SQL"],
+    "dbt": ["SQL"],
+    "Kubernetes": ["Docker"],
+    "Deep Learning": ["Machine Learning"]
+  };
+
+  function withImplied(skills) {
+    var out = (skills || []).slice();
+    for (var i = 0; i < out.length; i++) {
+      (IMPLIES[out[i]] || []).forEach(function (s) { if (out.indexOf(s) === -1) out.push(s); });
+    }
+    return out;
+  }
+
+  /* Broad, non-technical "skills" that job ads mention in passing ("our sales team", "security
+   * is important to us"). They only count as a requirement when they're in the title or tags. */
+  var CONTEXT = {
+    "English": 1, "German": 1, "French": 1, "Spanish": 1,
+    "Security": 1, "Communication": 1, "Agile": 1, "Project Management": 1, "Product Management": 1,
+    "Sales": 1, "CRM": 1, "SEO": 1, "Social Media": 1, "Digital Marketing": 1, "Email Marketing": 1,
+    "Content Writing": 1, "Customer Support": 1, "Customer Success": 1, "Finance": 1, "Recruiting": 1
+  };
 
   function stripHtml(html) {
     return String(html || "")
@@ -163,7 +214,7 @@
   function fit(resumeSkills, job, opts) {
     opts = opts || {};
     var have = {};
-    (resumeSkills || []).forEach(function (s) { have[s] = true; });
+    withImplied(resumeSkills).forEach(function (s) { have[s] = true; });
 
     var headline = (job.title || "") + " " + (job.tags || []).join(" ");
     var strong = extractSkills(headline);             // skills in title/tags matter more
@@ -171,10 +222,8 @@
     var strongSet = {};
     strong.forEach(function (s) { strongSet[s] = true; });
 
-    // Spoken languages only count if they're in the title/tags; descriptions
-    // mention "English" or "German" too casually to be a requirement signal.
-    var HUMAN = { English: 1, German: 1, French: 1, Spanish: 1 };
-    var jobSkills = all.filter(function (s) { return !HUMAN[s] || strongSet[s]; });
+    // Broad skills (spoken languages, "security", "sales"…) only count from the title/tags.
+    var jobSkills = all.filter(function (s) { return !CONTEXT[s] || strongSet[s]; });
 
     var total = 0, got = 0, matched = [], missing = [];
     jobSkills.forEach(function (s) {
@@ -192,21 +241,33 @@
       score = roleHit ? 60 : null; // no recognisable skills: only judge on title
     } else {
       // Square-root curve: matching 4 of 9 skills is a decent fit, not a 44% "fail".
-      score = Math.round(100 * Math.sqrt(got / total));
+      // The +1 is a little caution for posts where we only recognise one or two skills:
+      // sharing 1 of 1 skill shouldn't make a near-perfect match.
+      score = Math.round(100 * Math.sqrt(got / (total + 1)));
       // The role bonus can lift a score, but only a job where you have every skill gets 100%.
-      if (roleHit) score = Math.min(missing.length ? 95 : 100, score + 15);
-      else if (opts.roles && opts.roles.length) score = Math.max(0, score - 10);
+      if (roleHit) score = Math.min(missing.length ? 95 : 100, score + 20);
+      else if (opts.roles && opts.roles.length) score = Math.max(0, score - 20);
     }
 
     return { score: score, matched: matched, missing: missing, jobSkills: jobSkills, roleMatch: roleHit };
   }
 
+  // Spelling variants and synonyms, so "front-end engineer" matches the role "frontend developer".
+  function normRole(s) {
+    return " " + String(s || "").toLowerCase()
+      .replace(/front[\s-]?end/g, "frontend")
+      .replace(/back[\s-]?end/g, "backend")
+      .replace(/full[\s-]?stack/g, "fullstack")
+      .replace(/\b(engineer|engineering|developer|development|dev|programmer|entwickler(in)?|développeur(·se|se)?)\b/g, "developer")
+      .replace(/[^\p{L}\p{N}+#.]+/gu, " ") + " ";
+  }
+
   function roleMatch(title, roles) {
     if (!roles || !roles.length || !title) return false;
-    var t = String(title).toLowerCase();
+    var t = normRole(title);
     return roles.some(function (r) {
-      var words = String(r).toLowerCase().split(/\s+/).filter(Boolean);
-      return words.length > 0 && words.every(function (w) { return t.indexOf(w) !== -1; });
+      var words = normRole(r).trim().split(/\s+/).filter(Boolean);
+      return words.length > 0 && words.every(function (w) { return t.indexOf(" " + w) !== -1; });
     });
   }
 
@@ -295,6 +356,7 @@
 
   var api = {
     SKILLS: SKILLS,
+    withImplied: withImplied,
     stripHtml: stripHtml,
     extractSkills: extractSkills,
     fit: fit,

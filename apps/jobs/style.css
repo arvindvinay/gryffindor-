@@ -116,3 +116,7 @@
   overflow-wrap: anywhere;
 }
 .coach .coach-note { display: block; margin-top: 8px; white-space: normal; }
+
+.widen { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 12px; }
+.widen span { flex-basis: 100%; }
+.widen button { font-size: 0.85rem; padding: 6px 12px; }
