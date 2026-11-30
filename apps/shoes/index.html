@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shoe Wall</title>
+<meta name="description" content="A personal sneaker and boot collection with drawn colourways, wear counts and cost per wear.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a collector's personal showroom
+   IDEA the shoe wall in a boutique: every pair on its own colour block, pulled off the wall to inspect
+   PICTURE a large drawn sneaker in its real colourway on a full-bleed block of its colour; the same drawing on every card
+   COLOUR pure white (night #101010), ink #111, each pair's own pastel block, signal red #e0262f for favourites
+   TYPE Big Shoulders Display (sports-catalogue lettering) + Inter
+   LAYOUT laptop: hero band with title and featured pair left, shoe huge right, stats under; grid of blocks below. phone: title, shoe, controls, stats */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101010);--ink:light-dark(#111,#f2f2f0);--muted:light-dark(#5d5d5d,#a3a3a0);--line:light-dark(#e6e6e6,#2a2a2a);--chip:light-dark(#f3f3f3,#1d1d1d);--red:#e0262f;--out:cubic-bezier(0.23,1,0.32,1);--io:cubic-bezier(0.77,0,0.175,1);--drawer:cubic-bezier(0.32,0.72,0,1);--field:#e8eef3}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;line-height:1.02;letter-spacing:-.01em;margin:0}
+button,select{font:inherit;color:inherit}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.on-field{color:#111}
+nav{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-block:18px}
+nav .mark{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:24px;letter-spacing:.01em}
+nav .links{display:flex;gap:20px;font-weight:500;font-size:15px}
+nav a{color:inherit;text-decoration:none;opacity:.75;transition:opacity .15s ease}
+nav a:hover{opacity:1}
+.hero{background:var(--field);transition:background-color .6s var(--io);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:center;padding-block:8px 28px}
+.hero h1{font-size:clamp(64px,9vw,128px);font-weight:900;line-height:.9}
+.hero .lede{font-size:17px;max-width:34ch;margin:16px 0 28px;color:#2b2b2b}
+.feat{border-top:2px solid #111;padding-top:14px;view-transition-name:hero-text}
+.feat .count{font-size:14px;color:#3d3d3d;font-variant-numeric:tabular-nums}
+.feat h2{font-size:clamp(28px,3vw,38px);margin:4px 0 2px}
+.feat .cw{color:#3d3d3d;margin:0 0 16px}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{border:0;border-radius:999px;padding:12px 22px;font-weight:600;cursor:pointer;background:#111;color:#fff;transition:transform .12s var(--out),background-color .15s ease}
+.btn:active{transform:scale(.97)}
+.rnd{width:46px;height:46px;border-radius:50%;border:2px solid #111;background:transparent;color:#111;cursor:pointer;display:grid;place-items:center;transition:transform .12s var(--out),background-color .15s ease,color .15s ease}
+.rnd:active{transform:scale(.94)}
+.lead{display:flex;flex-direction:column}
+.stage{position:relative;aspect-ratio:2.1/1}
+.stage .shoe{position:absolute;inset:0;width:100%;height:100%;view-transition-name:hero-shoe}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #1113;padding-block:18px 26px;gap:16px}
+.stat b{display:block;font-family:"Big Shoulders Display",Impact,sans-serif;font-size:clamp(34px,4vw,52px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.stat span{font-size:14px;color:#3d3d3d}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding-block:36px 20px}
+.bar h2{font-size:clamp(34px,4vw,48px)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:0;background:var(--chip);border-radius:999px;padding:9px 16px;font-weight:500;font-size:15px;cursor:pointer;transition:background-color .15s ease,color .15s ease}
+.chip i{font-style:normal;opacity:.55;margin-left:4px;font-variant-numeric:tabular-nums}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+select{background:var(--chip);border:0;border-radius:999px;padding:9px 14px;font-size:15px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:18px;padding-bottom:56px}
+.card{position:relative;border-radius:20px;background:var(--f);color:#111;overflow:hidden;display:flex;flex-direction:column}
+.card .art{position:relative;aspect-ratio:4/3}
+.card .art .shoe{position:absolute;inset:8% 4% 6%;width:92%;height:86%}
+.card .meta{padding:0 18px 18px;display:flex;justify-content:space-between;align-items:end;gap:10px}
+.card h3{font-size:26px}
+.card .sub{font-size:14px;color:#3d3d3d}
+.card .wear{font-size:13px;font-weight:600;background:#fff9;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.open{position:absolute;inset:0;border:0;background:none;cursor:pointer;border-radius:20px;z-index:1}
+.open:focus-visible{outline:3px solid #111;outline-offset:-3px}
+.fav{position:absolute;top:12px;right:12px;z-index:2;width:40px;height:40px;border-radius:50%;border:0;background:#fffc;cursor:pointer;display:grid;place-items:center;transition:transform .16s var(--out)}
+.fav:active{transform:scale(.9)}
+.fav svg{width:20px;height:20px;fill:none;stroke:#111;stroke-width:2;transition:fill .15s ease,stroke .15s ease}
+.fav[aria-pressed=true] svg{fill:var(--red);stroke:var(--red)}
+.shoe .body{transition:transform .35s var(--out);transform-origin:50% 90%}
+.shoe .gs{transition:transform .35s var(--out),opacity .35s var(--out);transform-origin:50% 94%;fill:#000;opacity:.16}
+@media (hover:hover) and (pointer:fine){
+.card:hover .shoe .body{transform:translateY(-10px) rotate(-3deg)}
+.card:hover .shoe .gs{transform:scaleX(.86);opacity:.1}
+.rnd:hover{background:#111;color:#fff}
+.btn:hover{background:#333}
+.chip:hover{background:color-mix(in srgb,var(--chip),var(--ink) 10%)}
+.chip[aria-pressed=true]:hover{background:var(--ink)}
+}
+.grid.intro .card{animation:rise .6s var(--out) both;animation-delay:calc(var(--i)*45ms)}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.97)}}
+.empty{grid-column:1/-1;padding:48px 0;color:var(--muted);text-align:center}
+.rot{border-top:1px solid var(--line);padding-block:40px 56px;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:32px}
+.rot h2{font-size:clamp(34px,4vw,48px)}
+.rot p{color:var(--muted);max-width:36ch}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto auto;gap:12px;align-items:center;font-size:15px}
+.row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t{height:14px;border-radius:7px;background:var(--chip);overflow:hidden}
+.row .t i{display:block;height:100%;border-radius:7px;background:var(--c);transform-origin:left;transition:transform .7s var(--out)}
+.row .v,.row .cpw{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.row .cpw{color:var(--muted);min-width:5.5em}
+footer{border-top:1px solid var(--line);padding-block:24px 40px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+dialog{border:0;padding:0;border-radius:24px;width:min(980px,calc(100vw - 32px));max-height:calc(100dvh - 32px);background:var(--bg);color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+.dlg{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.d-art{background:var(--f);position:relative;min-height:340px;display:grid;place-items:center}
+.d-art .shoe{width:100%;aspect-ratio:2.1/1;height:auto}
+.d-info{padding:28px 28px 24px;display:flex;flex-direction:column;gap:14px}
+.d-info .brand{color:var(--muted);font-weight:500}
+.d-info h2{font-size:clamp(34px,4vw,46px)}
+.specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-radius:14px;overflow:hidden}
+.specs div{background:var(--bg);padding:10px 12px}
+.specs dt{font-size:13px;color:var(--muted)}
+.specs dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.d-note{margin:0;color:var(--muted)}
+.d-nav{display:flex;gap:10px;margin-top:auto;align-items:center}
+.d-nav .rnd{border-color:var(--ink);color:var(--ink)}
+.x{position:absolute;top:14px;right:14px;z-index:2;width:42px;height:42px;border-radius:50%;border:0;background:#fffd;color:#111;font-size:22px;cursor:pointer}
+html.no-vt dialog[open]{animation:pop .4s var(--drawer)}
+@keyframes pop{from{opacity:0;transform:translateY(24px) scale(.97)}}
+html.vt-open::view-transition-group(*){animation-duration:.5s;animation-timing-function:var(--drawer)}
+html.vt-filter::view-transition-group(*){animation-duration:.42s;animation-timing-function:var(--io)}
+html.vt-filter::view-transition-new(*):only-child{animation:pin .32s var(--out) .08s both}
+html.vt-filter::view-transition-old(*):only-child{animation:pout .2s var(--out) both}
+@keyframes pin{from{opacity:0;transform:scale(.94)}}
+@keyframes pout{to{opacity:0;transform:scale(.94)}}
+html.vt-hero::view-transition-group(hero-shoe){animation:none}
+html.vt-hero::view-transition-old(hero-shoe){animation:sout .38s var(--io) both}
+html.vt-hero::view-transition-new(hero-shoe){animation:sin .55s var(--out) .12s both}
+html.vt-hero.back::view-transition-old(hero-shoe){animation-name:soutb}
+html.vt-hero.back::view-transition-new(hero-shoe){animation-name:sinb}
+@keyframes sout{to{opacity:0;transform:translateX(-14%) rotate(-4deg)}}
+@keyframes sin{from{opacity:0;transform:translateX(16%) rotate(5deg)}}
+@keyframes soutb{to{opacity:0;transform:translateX(14%) rotate(4deg)}}
+@keyframes sinb{from{opacity:0;transform:translateX(-16%) rotate(-5deg)}}
+@media (prefers-reduced-motion:reduce){
+.grid.intro .card{animation-name:fade}
+.shoe .body,.shoe .gs{transition:none}
+html.vt-hero::view-transition-old(hero-shoe),html.vt-hero::view-transition-new(hero-shoe),html.vt-filter::view-transition-new(*):only-child,html.vt-filter::view-transition-old(*):only-child{animation-name:fade}
+}
+@keyframes fade{from{opacity:0}}
+@media (max-width:860px){
+.hero-grid{grid-template-columns:minmax(0,1fr)}
+.lead{display:contents}
+.stage{margin-inline:-4%}
+.hero .lede{margin-bottom:20px}
+.hero h1{order:-2}
+.stage{order:-1}
+.rot{grid-template-columns:minmax(0,1fr);gap:16px}
+.dlg{grid-template-columns:minmax(0,1fr)}
+.d-art{min-height:0;padding-block:24px 8px}
+}
+@media (max-width:600px){
+.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+nav .links{gap:14px}
+.row{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}
+.row .cpw{display:none}
+.d-info{padding:20px 18px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>
+    <linearGradient id="soleShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>
+  </defs>
+</svg>
+
+<header class="hero band on-field" id="hero">
+  <div class="in">
+    <nav>
+      <span class="mark">SHOE WALL</span>
+      <div class="links"><a href="#collection">Collection</a><a href="#rotation">Rotation</a></div>
+    </nav>
+    <div class="hero-grid">
+      <div class="lead">
+        <h1>The Shoe Wall</h1>
+        <p class="lede" id="lede">Every pair I own, drawn in its colourway, with how often it gets worn and what each wear has cost.</p>
+        <div class="feat" id="feat"></div>
+      </div>
+      <div class="stage" id="stage"></div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="in">
+    <section id="collection">
+      <div class="bar">
+        <h2>Collection</h2>
+        <div class="ctl">
+          <div class="chips" id="chips" role="group" aria-label="Filter by type"></div>
+          <label><span class="sr" hidden>Sort</span>
+            <select id="sort" aria-label="Sort pairs">
+              <option value="new">Newest first</option>
+              <option value="worn">Most worn</option>
+              <option value="cpw">Best cost per wear</option>
+              <option value="price">Highest price</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="grid intro" id="grid"></div>
+    </section>
+
+    <section class="rot" id="rotation">
+      <div>
+        <h2>The rotation</h2>
+        <p id="rotNote"></p>
+      </div>
+      <div class="rows" id="rows"></div>
+    </section>
+
+    <footer>
+      <span>Sample collection. Replace the PAIRS list in this page with your own shoes.</span>
+      <span>Shoe Wall</span>
+    </footer>
+  </div>
+</main>
+
+<dialog id="dlg" aria-labelledby="dName">
+  <div class="dlg">
+    <div class="d-art on-field" id="dArt"><button class="x" id="dClose" aria-label="Close">×</button></div>
+    <div class="d-info">
+      <div class="brand" id="dBrand"></div>
+      <h2 id="dName"></h2>
+      <div id="dCw" style="margin-top:-8px"></div>
+      <dl class="specs" id="dSpecs" style="margin:0"></dl>
+      <p class="d-note" id="dNote"></p>
+      <div class="d-nav">
+        <button class="rnd" id="dPrev" aria-label="Previous pair">←</button>
+        <button class="rnd" id="dNext" aria-label="Next pair">→</button>
+        <button class="btn" id="dFav" style="margin-left:auto"></button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+{
+const PAIRS=[
+ {id:'s1',brand:'Nike',model:'Air Force 1 ’07',cw:'Triple White',kind:'low',size:'US 10',got:'2023-03',price:115,wears:84,cond:'Creased, cleaned weekly',note:'The everyday pair. Bought a second one just in case.',c:{f:'#e3ebf2',up:'#fbfbfb',heel:'#efefef',acc:'#e9e9e9',toe:'#f6f6f6',sole:'#f4f4f2',out:'#dcdcd7',col:'#e4e4e4',lace:'#ffffff'}},
+ {id:'s2',brand:'Air Jordan',model:'1 High OG',cw:'Chicago Lost & Found',kind:'high',size:'US 10',got:'2022-11',price:180,wears:22,cond:'Near deadstock',note:'The grail. Only comes out when it is dry outside.',grail:true,c:{f:'#f6d7d2',up:'#fafafa',heel:'#c8102e',acc:'#151515',toe:'#c8102e',sole:'#f1ebdf',out:'#c8102e',col:'#151515',lace:'#f4f0e8'}},
+ {id:'s3',brand:'New Balance',model:'990v6',cw:'Grey',kind:'run',size:'US 10',got:'2024-02',price:200,wears:61,cond:'Very good',note:'Most comfortable thing I own. Dad shoe and proud.',c:{f:'#e1e3e7',up:'#a9abaf',heel:'#8e9196',acc:'#c9cacd',toe:'#8e9196',sole:'#f0f0ee',out:'#6f7277',col:'#86898e',lace:'#bfc0c3'}},
+ {id:'s4',brand:'Adidas',model:'Samba OG',cw:'Black / White / Gum',kind:'low',size:'US 10',got:'2024-05',price:100,wears:47,cond:'Good',note:'Goes with everything. The gum sole is starting to darken.',c:{f:'#ebe1cd',up:'#1c1c1c',heel:'#1c1c1c',acc:'#f3f3f0',toe:'#2b2b2b',sole:'#b4874d',out:'#946632',col:'#111111',lace:'#f3f3f0'}},
+ {id:'s5',brand:'Nike',model:'Dunk Low',cw:'Panda',kind:'low',size:'US 10',got:'2022-06',price:110,wears:95,cond:'Worn in',note:'Everyone has them. Still a great shoe.',c:{f:'#ebebea',up:'#fafafa',heel:'#151515',acc:'#151515',toe:'#151515',sole:'#f6f6f4',out:'#151515',col:'#151515',lace:'#ffffff'}},
+ {id:'s6',brand:'Asics',model:'Gel-Kayano 14',cw:'Cream / Black',kind:'run',size:'US 10',got:'2024-08',price:150,wears:18,cond:'Like new',note:'Y2K runner. The silver overlays catch the light.',c:{f:'#efe5cf',up:'#f2ecdf',heel:'#d7c39b',acc:'#2a2a2a',toe:'#e6dcc7',sole:'#f5f2ea',out:'#9a9a94',col:'#2a2a2a',lace:'#f2ecdf'}},
+ {id:'s7',brand:'Dr. Martens',model:'1460',cw:'Cherry Red Smooth',kind:'boot',size:'US 9.5',got:'2021-10',price:170,wears:130,cond:'Broken in, polished',note:'Took a month to break in. Worth it.',c:{f:'#f1d5d5',up:'#7a1420',heel:'#6a101b',acc:'#f2c94c',toe:'#6e1220',sole:'#1c1c1c',out:'#111111',col:'#560c16',lace:'#3a0a10'}},
+ {id:'s8',brand:'Converse',model:'Chuck 70 Hi',cw:'Parchment',kind:'high',size:'US 9.5',got:'2020-04',price:85,wears:160,cond:'Well loved',note:'Most worn pair by far. Has been to three festivals.',c:{f:'#efe7d6',up:'#efe6d1',heel:'#e8ddc4',acc:'#e3d7bb',toe:'#f7f3ea',sole:'#f7f3ea',out:'#2b2b2b',col:'#e0d3b5',lace:'#f7f3ea'}},
+ {id:'s9',brand:'Salomon',model:'XT-6',cw:'Black / Phantom',kind:'run',size:'US 10',got:'2023-09',price:190,wears:33,cond:'Very good',note:'Rain shoe. The quicklace system is addictive.',c:{f:'#dde3e0',up:'#1f2224',heel:'#2c3033',acc:'#6c7a7f',toe:'#2c3033',sole:'#2a2d2f',out:'#121314',col:'#121314',lace:'#7e8b90'}},
+ {id:'s10',brand:'Timberland',model:'6-Inch Premium',cw:'Wheat Nubuck',kind:'boot',size:'US 10',got:'2019-12',price:198,wears:74,cond:'Scuffed, waterproof still',note:'Winter only. Five seasons and counting.',c:{f:'#f2e3c6',up:'#d39a4a',heel:'#c58a3c',acc:'#8a5a2b',toe:'#c98f42',sole:'#a26a33',out:'#6a4320',col:'#4a2e18',lace:'#e8c27a'}},
+ {id:'s11',brand:'Nike',model:'Air Max 1',cw:'Anniversary Red',kind:'run',size:'US 10',got:'2023-03',price:150,wears:12,cond:'Like new',note:'Bought on Air Max Day. Saving them for summer.',c:{f:'#f5dad4',up:'#f4f2ee',heel:'#d22630',acc:'#d22630',toe:'#e9e6e0',sole:'#f6f5f2',out:'#d22630',col:'#c9c6bf',lace:'#ffffff'}},
+ {id:'s12',brand:'Vans',model:'Old Skool',cw:'Navy',kind:'low',size:'US 10',got:'2021-07',price:70,wears:58,cond:'Faded',note:'Skate shoe that never saw a skatepark.',c:{f:'#d9e1ee',up:'#1f2a44',heel:'#1f2a44',acc:'#f5f5f2',toe:'#1f2a44',sole:'#f5f5f2',out:'#e3e0d8',col:'#18213a',lace:'#f5f5f2'}}
+];
+
+const K={
+ low:{sole:'M22 150H384Q398 150 398 163Q398 178 382 178H36Q20 178 20 164Q20 150 22 150Z',out:'M22 170H396Q393 178 382 178H36Q25 178 22 170Z',
+  up:'M34 151L34 96Q34 74 56 69L118 60Q150 57 172 74L226 108Q270 121 326 125Q382 130 392 151Z',heel:'M34 151L34 96Q34 74 56 69L82 66Q98 108 92 151Z',
+  panel:'M118 146Q200 138 266 108L282 116Q212 150 126 152Z',toe:'M318 125Q382 129 392 151L312 151Q302 136 318 125Z',
+  collar:'M56 69L118 60Q150 57 172 74',cw:7,tongue:'M160 72Q168 46 194 50Q206 56 208 76Z',l:[176,78,258,114],n:5},
+ run:{sole:'M22 140H380Q402 142 400 160Q398 180 378 180H40Q18 180 18 160Q18 140 22 140Z',out:'M20 170H399Q394 180 378 180H40Q24 180 20 170Z',
+  mid:'M40 156Q120 148 200 158T382 152L384 163Q300 170 200 168Q120 162 40 166Z',
+  up:'M30 141L32 92Q34 74 52 72L74 70Q112 74 150 66Q170 64 182 78L232 104Q284 116 330 120Q388 124 396 141Z',heel:'M30 141L32 92Q34 74 52 72L74 70Q92 104 86 141Z',
+  panel:'M100 138L170 86L186 92L124 140ZM154 140L224 100L240 106L180 141Z',toe:'M322 120Q388 124 396 141L318 141Q308 128 322 120Z',
+  collar:'M52 72L74 70Q112 74 150 66Q170 64 182 78',cw:7,tongue:'M168 72Q176 48 200 52Q210 62 210 82Z',tab:'M32 94L18 80L25 72L38 86Z',l:[188,84,262,112],n:5},
+ high:{sole:'M22 150H384Q398 150 398 163Q398 178 382 178H36Q20 178 20 164Q20 150 22 150Z',out:'M22 170H396Q393 178 382 178H36Q25 178 22 170Z',
+  up:'M34 151L34 46Q34 28 54 26L122 24Q142 24 146 44L160 84L226 110Q272 122 326 125Q382 130 392 151Z',heel:'M34 151L34 62Q62 66 84 94Q100 122 100 151Z',
+  panel:'M118 146Q200 138 266 108L282 116Q212 150 126 152Z',toe:'M318 125Q382 129 392 151L312 151Q302 136 318 125Z',
+  collar:'M54 26L122 24Q142 24 146 44',cw:8,tongue:'M126 32Q132 6 156 10Q166 20 162 52Z',l:[150,42,258,116],n:8},
+ boot:{sole:'M24 146H372Q398 146 400 164Q402 182 380 182H40Q20 182 20 164Q20 146 24 146Z',out:'M20 172H401Q398 182 380 182H40Q24 182 20 172Z',
+  up:'M36 147L38 40Q40 24 58 22L130 20Q148 22 150 40L156 86Q200 104 250 110Q330 114 368 124Q392 132 392 147Z',heel:'M36 147L37 88Q72 94 94 147Z',
+  toe:'M300 112Q370 118 392 147L296 147Q286 128 300 112Z',stitch:'M28 151H394',
+  collar:'M58 22L130 20Q148 22 150 40',cw:12,tongue:'M132 26Q138 4 160 8Q168 20 164 50Z',loop:'M40 30Q22 30 24 46Q26 58 40 56',l:[150,40,190,104],n:6}
+};
+
+function shoe(p){
+ const k=K[p.kind],c=p.c,[x1,y1,x2,y2]=k.l;
+ const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,px=-uy,py=ux;
+ let laces='';
+ for(let i=0;i<k.n;i++){const t=(i+.5)/k.n,x=x1+dx*t,y=y1+dy*t;
+  laces+=`<path d="M${x+px*10-ux*6} ${y+py*10-uy*6}L${x-px*10+ux*6} ${y-py*10+uy*6}M${x-px*10-ux*6} ${y-py*10-uy*6}L${x+px*10+ux*6} ${y+py*10+uy*6}"/>`;}
+ return `<svg class="shoe" viewBox="0 0 420 200" aria-hidden="true">
+<ellipse class="gs" cx="210" cy="190" rx="180" ry="8"/>
+<g class="body">
+<path d="${k.tongue}" fill="${c.up}" stroke="#0002"/><path d="${k.tongue}" fill="url(#shade)"/>
+<path d="${k.up}" fill="${c.up}" stroke="#0002" stroke-width="1.5"/>
+<path d="${k.heel}" fill="${c.heel}"/>
+${k.panel?`<path d="${k.panel}" fill="${c.acc}"/>`:''}
+<path d="${k.toe}" fill="${c.toe}"/>
+${k.tab?`<path d="${k.tab}" fill="${c.acc}"/>`:''}
+${k.loop?`<path d="${k.loop}" fill="none" stroke="${c.col}" stroke-width="5" stroke-linecap="round"/>`:''}
+<path d="${k.up}" fill="url(#shade)"/>
+<path d="${k.collar}" fill="none" stroke="${c.col}" stroke-width="${k.cw}" stroke-linecap="round"/>
+<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#000" stroke-opacity=".14" stroke-width="16" stroke-linecap="round"/>
+<g stroke="${c.lace}" stroke-width="4" stroke-linecap="round">${laces}</g>
+<path d="${k.sole}" fill="${c.sole}" stroke="#0002" stroke-width="1.5"/>
+${k.mid?`<path d="${k.mid}" fill="${c.acc}"/>`:''}
+<path d="${k.out}" fill="${c.out}"/>
+${k.stitch?`<path d="${k.stitch}" stroke="${c.acc}" stroke-width="2.5" stroke-dasharray="6 5"/>`:''}
+<path d="${k.sole}" fill="url(#soleShade)"/>
+</g></svg>`;
+}
+
+const $=s=>document.querySelector(s);
+const money=n=>'$'+n.toLocaleString('en-US');
+const cpw=p=>p.price/Math.max(p.wears,1);
+const mon=s=>{const [y,m]=s.split('-');return new Date(+y,+m-1).toLocaleString('en-US',{month:'short',year:'numeric'})};
+const KINDS=[['all','All'],['low','Low'],['high','High-top'],['run','Runner'],['boot','Boot'],['fav','Favourites']];
+let favs=new Set();
+try{favs=new Set(JSON.parse(localStorage.getItem('shoewall-favs')||'["s2"]'))}catch(e){favs=new Set(['s2'])}
+const saveFavs=()=>{try{localStorage.setItem('shoewall-favs',JSON.stringify([...favs]))}catch(e){}};
+let filter='all',sort='new',heroI=PAIRS.findIndex(p=>p.grail),openId=null;
+const canVT=!!document.startViewTransition;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+if(!canVT)document.documentElement.classList.add('no-vt');
+
+function vt(cls,fn){
+ const root=document.documentElement;
+ if(!canVT){fn();return Promise.resolve()}
+ root.classList.add(...cls);
+ const t=document.startViewTransition(fn);
+ return t.finished.finally(()=>root.classList.remove(...cls));
+}
+
+/* hero */
+function renderHero(){
+ const p=PAIRS[heroI];
+ $('#hero').style.setProperty('--field',p.c.f);
+ $('#stage').innerHTML=shoe(p);
+ $('#feat').innerHTML=`<div class="count">${p.grail?'The grail · ':''}${heroI+1} of ${PAIRS.length}</div>
+ <h2>${p.brand} ${p.model}</h2><p class="cw">${p.cw}</p>
+ <div class="ctl"><button class="rnd" data-h="-1" aria-label="Previous pair">←</button><button class="rnd" data-h="1" aria-label="Next pair">→</button><button class="btn" data-open="${p.id}">Inspect pair</button></div>`;
+}
+function stepHero(d){
+ heroI=(heroI+d+PAIRS.length)%PAIRS.length;
+ vt(d<0?['vt-hero','back']:['vt-hero'],renderHero);
+}
+$('#feat').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)stepHero(+b.dataset.h);const o=e.target.closest('[data-open]');if(o)openPair(o.dataset.open,null)});
+
+function renderStats(){
+ const spent=PAIRS.reduce((a,p)=>a+p.price,0),wears=PAIRS.reduce((a,p)=>a+p.wears,0);
+ const top=[...PAIRS].sort((a,b)=>b.wears-a.wears)[0];
+ $('#stats').innerHTML=[[PAIRS.length,'pairs on the wall'],[wears,'wears logged'],[money(spent),'spent in total'],['$'+(spent/wears).toFixed(2),'average cost per wear']]
+  .map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+ $('#rotNote').textContent=`${top.brand} ${top.model} leads with ${top.wears} wears, at ${'$'+cpw(top).toFixed(2)} a wear. Pairs under 25 wears are waiting for their moment.`;
+}
+
+/* collection */
+function list(){
+ let a=PAIRS.filter(p=>filter==='all'||(filter==='fav'?favs.has(p.id):p.kind===filter));
+ const by={new:(x,y)=>y.got.localeCompare(x.got),worn:(x,y)=>y.wears-x.wears,cpw:(x,y)=>cpw(x)-cpw(y),price:(x,y)=>y.price-x.price};
+ return a.sort(by[sort]);
+}
+const heart='<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.2-8.6C1.2 8.3 3.1 4.8 6.6 4.8c2 0 3.4 1.1 4.4 2.6 1-1.5 2.4-2.6 4.4-2.6 3.5 0 5.4 3.5 3.8 6.6C19 15.6 12 20 12 20z"/></svg>';
+function renderChips(){
+ const n=k=>k==='all'?PAIRS.length:k==='fav'?favs.size:PAIRS.filter(p=>p.kind===k).length;
+ $('#chips').innerHTML=KINDS.map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="${filter===k}">${l}<i>${n(k)}</i></button>`).join('');
+}
+function renderGrid(){
+ const a=list();
+ $('#grid').innerHTML=a.length?a.map((p,i)=>`<article class="card" data-id="${p.id}" style="--f:${p.c.f};--i:${i};view-transition-name:c-${p.id}">
+  <div class="art">${shoe(p)}</div>
+  <div class="meta"><div><h3>${p.model}</h3><div class="sub">${p.brand} · ${p.cw}</div></div><span class="wear">${p.wears} wears</span></div>
+  <button class="open" data-open="${p.id}" aria-label="Inspect ${p.brand} ${p.model}"></button>
+  <button class="fav" data-fav="${p.id}" aria-pressed="${favs.has(p.id)}" aria-label="Favourite ${p.model}">${heart}</button>
+ </article>`).join(''):`<p class="empty">No favourites yet. Tap the heart on a pair to add it here.</p>`;
+}
+const lum=h=>{const n=parseInt(h.slice(1),16);return .2126*(n>>16)+.7152*(n>>8&255)+.0722*(n&255)};
+const ink=p=>[p.c.up,p.c.heel,p.c.acc,p.c.toe].sort((a,b)=>lum(a)-lum(b)).find(c=>lum(c)>40&&lum(c)<200)||'#8a8a8a';
+function renderRows(){
+ const a=[...PAIRS].sort((x,y)=>y.wears-x.wears),max=a[0].wears;
+ $('#rows').innerHTML=a.map(p=>`<div class="row"><span class="n">${p.model}</span><span class="t"><i style="--c:${ink(p)};transform:scaleX(${p.wears/max})"></i></span><span class="v">${p.wears}</span><span class="cpw">$${cpw(p).toFixed(2)}/wear</span></div>`).join('');
+}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||b.dataset.k===filter)return;filter=b.dataset.k;
+ vt(['vt-filter'],()=>{renderChips();renderGrid()})});
+$('#sort').addEventListener('change',e=>{sort=e.target.value;vt(['vt-filter'],renderGrid)});
+$('#grid').addEventListener('click',e=>{
+ const f=e.target.closest('[data-fav]');
+ if(f){const id=f.dataset.fav;favs.has(id)?favs.delete(id):favs.add(id);saveFavs();
+  if(filter==='fav')vt(['vt-filter'],()=>{renderChips();renderGrid()});else{f.setAttribute('aria-pressed',favs.has(id));renderChips()}return}
+ const o=e.target.closest('[data-open]');if(o)openPair(o.dataset.open,o.closest('.card'));
+});
+
+/* detail */
+const dlg=$('#dlg');
+function fillDialog(p){
+ $('#dArt').style.setProperty('--f',p.c.f);
+ $('#dArt').querySelector('.shoe')?.remove();
+ $('#dArt').insertAdjacentHTML('beforeend',shoe(p));
+ $('#dBrand').textContent=p.brand;
+ $('#dName').textContent=p.model;
+ $('#dCw').textContent=p.cw;
+ const kind={low:'Low-top',high:'High-top',run:'Runner',boot:'Boot'}[p.kind];
+ $('#dSpecs').innerHTML=[['Size',p.size],['Style',kind],['Bought',mon(p.got)],['Paid',money(p.price)],['Wears',p.wears],['Cost per wear','$'+cpw(p).toFixed(2)],['Condition',p.cond],['On the wall',Math.max(1,Math.round((new Date()-new Date(p.got+'-01'))/2.63e9))+' months']]
+  .map(([t,v])=>`<div><dt>${t}</dt><dd>${v}</dd></div>`).join('');
+ $('#dNote').textContent=p.note;
+ setFavBtn(p.id);
+}
+function setFavBtn(id){$('#dFav').textContent=favs.has(id)?'♥ Favourite':'♡ Add to favourites';$('#dFav').style.background=favs.has(id)?'var(--red)':''}
+function names(card,on){
+ if(!card)return;
+ card.style.viewTransitionName=on?'focus-bg':`c-${card.dataset.id}`;
+ card.querySelector('.shoe').style.viewTransitionName=on?'focus-shoe':'';
+}
+function dlgNames(on){$('#dArt').style.viewTransitionName=on?'focus-bg':'';const s=$('#dArt .shoe');if(s)s.style.viewTransitionName=on?'focus-shoe':''}
+function openPair(id,card){
+ const p=PAIRS.find(x=>x.id===id);openId=id;
+ if(!card)card=document.querySelector(`.card[data-id="${id}"]`);
+ const vis=card&&card.getBoundingClientRect().bottom>0&&card.getBoundingClientRect().top<innerHeight;
+ if(vis)names(card,true);
+ vt(['vt-open'],()=>{if(vis)names(card,false);fillDialog(p);dlgNames(true);if(!dlg.open)dlg.showModal()}).then(()=>dlgNames(false));
+}
+function closePair(){
+ const card=document.querySelector(`.card[data-id="${openId}"]`);
+ const vis=card&&card.getBoundingClientRect().bottom>0&&card.getBoundingClientRect().top<innerHeight;
+ dlgNames(true);
+ vt(['vt-open'],()=>{dlgNames(false);dlg.close();if(vis)names(card,true)}).then(()=>{if(vis)names(card,false)});
+}
+function stepPair(d){
+ const a=list().length?list():PAIRS;let i=a.findIndex(p=>p.id===openId);if(i<0)i=0;
+ const p=a[(i+d+a.length)%a.length];openId=p.id;
+ vt(d<0?['vt-hero','back']:['vt-hero'],()=>{fillDialog(p);$('#dArt .shoe').style.viewTransitionName='hero-shoe';$('#stage .shoe').style.viewTransitionName='none'})
+  .then(()=>{const s=$('#dArt .shoe');if(s)s.style.viewTransitionName='';$('#stage .shoe').style.viewTransitionName=''});
+}
+$('#dClose').onclick=closePair;
+$('#dPrev').onclick=()=>stepPair(-1);
+$('#dNext').onclick=()=>stepPair(1);
+$('#dFav').onclick=()=>{favs.has(openId)?favs.delete(openId):favs.add(openId);saveFavs();setFavBtn(openId);renderChips();
+ const b=document.querySelector(`[data-fav="${openId}"]`);if(b)b.setAttribute('aria-pressed',favs.has(openId));if(filter==='fav')renderGrid()};
+dlg.addEventListener('cancel',e=>{e.preventDefault();closePair()});
+dlg.addEventListener('click',e=>{if(e.target===dlg)closePair()});
+document.addEventListener('keydown',e=>{if(!dlg.open)return;if(e.key==='ArrowRight')stepPair(1);if(e.key==='ArrowLeft')stepPair(-1)});
+
+renderHero();renderStats();renderChips();renderGrid();renderRows();
+setTimeout(()=>$('#grid').classList.remove('intro'),1400);
+}
+</script>
+</body>
+</html>
