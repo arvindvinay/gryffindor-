@@ -13,7 +13,9 @@
     saved: {},      // id -> job (saved jobs survive reloads)
     jobs: null,     // fetched jobs (normalised)
     ranked: [],
-    shown: PAGE
+    shown: PAGE,
+    coachResume: false, // send résumé text to the AI coach (opt-in)
+    coach: {}           // id -> { text, busy, error, ctrl }  (AI coach replies, this session only)
   };
 
   /* ---------- storage (best-effort) ---------- */
@@ -26,6 +28,7 @@
       state.added = d.added || [];
       state.removed = d.removed || [];
       state.saved = d.saved || {};
+      state.coachResume = !!d.coachResume;
     } catch (e) { /* storage unavailable */ }
   }
 
@@ -36,7 +39,8 @@
         roles: $("roles").value,
         added: state.added,
         removed: state.removed,
-        saved: state.saved
+        saved: state.saved,
+        coachResume: state.coachResume
       }));
     } catch (e) { /* ignore */ }
   }
@@ -196,8 +200,93 @@
         (tags ? '<div class="tags">' + tags + "</div>" : '<div class="small muted">No recognisable skills in this post.</div>') +
         (desc ? "<details><summary>Description</summary><p>" + esc(desc) + "</p></details>" : "") +
         '<div class="job-actions"><a href="' + esc(safeUrl(j.url)) + '" target="_blank" rel="noopener">Apply ↗</a>' +
-        '<button type="button" class="secondary" data-save="' + esc(j.id) + '">' + (saved ? "★ Saved" : "☆ Save") + "</button></div>" +
+        '<button type="button" class="secondary" data-save="' + esc(j.id) + '">' + (saved ? "★ Saved" : "☆ Save") + "</button>" +
+        (AI.isConfigured(AI.loadConfig()) ? coachButton(j.id) : "") + "</div>" +
+        coachHtml(j.id) +
       "</div></article>";
+  }
+
+  /* ---------- AI coach (OmniRoute) ---------- */
+  function coachButton(id) {
+    var c = state.coach[id];
+    var label = c && c.busy ? "■ Stop" : c && c.text ? "✨ Coach again" : "✨ Coach me";
+    return '<button type="button" class="secondary" data-coach="' + esc(id) + '">' + label + "</button>";
+  }
+
+  function coachHtml(id) {
+    var c = state.coach[id];
+    if (!c) return "";
+    var body = c.error ? '<span class="error">' + esc(c.error) + "</span>" :
+      c.text ? AI.replyHtml(c.text) : '<span class="muted">' + esc(c.status || "Thinking…") + "</span>";
+    return '<div class="coach" data-coach-out="' + esc(id) + '" aria-live="polite">' + body +
+      (c.text && !c.busy && !c.error ? '<span class="coach-note small muted">' + (c.via ? esc(c.via) + " " : "") + "AI-generated from the job post. Check it before you use it.</span>" : "") +
+      "</div>";
+  }
+
+  function refreshCoach(id) {
+    var art = null;
+    document.querySelectorAll("#results [data-coach]").forEach(function (b) {
+      if (b.getAttribute("data-coach") === id) art = b.closest(".job");
+    });
+    if (!art) return;
+    var btn = art.querySelector("[data-coach]");
+    if (btn) btn.outerHTML = coachButton(id);
+    var out = art.querySelector("[data-coach-out]");
+    var html = coachHtml(id);
+    if (out) out.outerHTML = html;
+    else if (html) art.lastElementChild.insertAdjacentHTML("beforeend", html);
+  }
+
+  function coach(id) {
+    var c = state.coach[id];
+    if (c && c.busy) { c.ctrl.abort(); return; }
+    var j = state.ranked.find(function (x) { return x.id === id; });
+    if (!j) return;
+    var ctrl = new AbortController();
+    c = state.coach[id] = { text: "", busy: true, error: "", ctrl: ctrl, status: "", via: "" };
+    refreshCoach(id);
+    var messages = AI.jobCoachMessages({
+      job: j,
+      skills: mySkills(),
+      roles: Fit.parseRoles($("roles").value),
+      score: j.fit.score,
+      matched: j.fit.matched,
+      missing: j.fit.missing,
+      resume: state.coachResume ? $("resume").value : ""
+    });
+    var last = 0;
+    AI.chatAuto(AI.loadConfig(), messages, {
+      signal: ctrl.signal,
+      onAttempt: function (model, n) {
+        c.status = n > 1 ? "That model is busy. Trying " + AI.shortModel(model) + "…" : "Thinking…";
+        refreshCoach(id);
+      },
+      onModel: function (model, skipped) { c.via = AI.viaNote(model, skipped); },
+      onToken: function (t) {
+        c.text = t;
+        var now = Date.now();
+        if (now - last > 60) { last = now; refreshCoach(id); }
+      }
+    }).then(function (t) {
+      c.text = t;
+      if (!t) c.error = "The model sent an empty reply. Try another model.";
+    }).catch(function (e) {
+      if (e && e.name === "AbortError") { if (!c.text) delete state.coach[id]; return; }
+      c.error = e.message;
+    }).then(function () {
+      c.busy = false;
+      refreshCoach(id);
+    });
+  }
+
+  function initAI() {
+    var cfg = AI.loadConfig();
+    if (!AI.isConfigured(cfg)) $("ai-card").open = false;
+    $("ai-resume").checked = state.coachResume;
+    $("ai-resume").addEventListener("change", function () { state.coachResume = $("ai-resume").checked; save(); });
+    AI.bindSettings({ url: "ai-url", key: "ai-key", model: "ai-model", models: "ai-models", backups: "ai-backups", auto: "ai-auto",
+      test: "ai-test", clear: "ai-clear", status: "ai-status" },
+      function () { if (state.jobs) renderResults(); });
   }
 
   function renderResults() {
@@ -269,6 +358,7 @@
     load();
     $("skill-list").innerHTML = Object.keys(Fit.SKILLS).map(function (s) { return '<option value="' + esc(s) + '">'; }).join("");
     renderSkills();
+    initAI();
 
     var typing = null;
     $("resume").addEventListener("input", function () {
@@ -291,6 +381,8 @@
     $("results").addEventListener("click", function (ev) {
       var b = ev.target.closest("button[data-save]");
       if (b) toggleSave(b.getAttribute("data-save"));
+      var c = ev.target.closest("button[data-coach]");
+      if (c) coach(c.getAttribute("data-coach"));
     });
   }
 

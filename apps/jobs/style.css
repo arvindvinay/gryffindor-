@@ -95,3 +95,24 @@
 .job details p { white-space: pre-line; max-height: 300px; overflow: auto; margin: 8px 0 0; }
 
 #more { margin-top: 12px; width: 100%; }
+
+/* AI coach */
+.ai-card summary { cursor: pointer; list-style: none; }
+.ai-card summary::-webkit-details-marker { display: none; }
+.ai-card summary h2 { display: inline; margin: 0; }
+.ai-card summary::after { content: "▾"; float: right; color: var(--muted); }
+.ai-card[open] summary::after { content: "▴"; }
+.ai-card[open] summary { margin-bottom: 8px; }
+.ai-row { margin-top: 12px; }
+.ai-resume { margin-top: 12px; cursor: pointer; }
+.coach {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  font-size: 0.92rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.coach .coach-note { display: block; margin-top: 8px; white-space: normal; }

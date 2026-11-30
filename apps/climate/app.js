@@ -770,8 +770,108 @@
 
   var loadSeq = 0;
 
+  /* ======================= AI briefing (OmniRoute) ======================= */
+
+  var ai = { personId: null, messages: null, turns: [], busy: false, ctrl: null };
+
+  function aiReady() { return AI.isConfigured(AI.loadConfig()); }
+
+  function aiReset() {
+    if (ai.ctrl) ai.ctrl.abort();
+    ai = { personId: null, messages: null, turns: [], busy: false, ctrl: null };
+  }
+
+  function renderAI() {
+    var box = $("ai-brief");
+    box.hidden = !aiReady() || !current;
+    if (box.hidden) return;
+    if (ai.personId && current && ai.personId !== current.person.id) aiReset();
+    $("ai-go").textContent = ai.busy ? "■ Stop" : ai.turns.length ? "↻ New briefing" : "Get my briefing";
+    $("ai-out").innerHTML = ai.turns.map(function (t) {
+      if (t.error) return '<div class="ai-msg err">' + esc(t.error) + "</div>";
+      if (t.role === "user") return '<div class="ai-msg q">' + esc(t.text) + "</div>";
+      return '<div class="ai-msg">' + (t.text ? AI.replyHtml(t.text) : '<span class="muted">' + esc(t.status || "Thinking…") + "</span>") +
+        (t.via && t.text ? '<span class="ai-via small muted">' + esc(t.via) + "</span>" : "") + "</div>";
+    }).join("");
+    var answered = ai.turns.some(function (t) { return t.role === "assistant" && t.text; });
+    $("ai-ask").hidden = !answered;
+    $("ai-ask").querySelector("button").disabled = ai.busy;
+  }
+
+  function briefingInput(m) {
+    var cur = m.data.current;
+    return {
+      name: m.person.name,
+      place: placeLabel(m.data.place),
+      time: new Date().toLocaleString([], { weekday: "long", hour: "2-digit", minute: "2-digit" }),
+      score: m.result.score,
+      verdict: Risk.VERDICTS[m.result.overall] ? Risk.VERDICTS[m.result.overall].title : "",
+      weather: wxText(cur.weatherCode) + (isNum(cur.temp) ? ", " + fmtT(cur.temp) + unitLabel().slice(1) : ""),
+      profiles: (m.opts.profiles || []).map(function (k) { return Risk.PROFILES[k] ? Risk.PROFILES[k].label : k; }),
+      hazards: m.result.hazards.map(function (h) {
+        return { label: h.label, value: hazardValue(h, cur).replace(/°$/, unitLabel()), level: h.level === null || h.level === undefined ? "no data" : lvlName(h.level).toLowerCase() };
+      }),
+      best: m.tl.best ? Risk.windowText(m.tl.best) : "",
+      advice: Risk.advice(m.result, m.opts)
+    };
+  }
+
+  function aiSend() {
+    var turn = { role: "assistant", text: "" };
+    ai.turns.push(turn);
+    ai.busy = true;
+    ai.ctrl = new AbortController();
+    var mine = ai;
+    renderAI();
+    var last = 0;
+    AI.chatAuto(AI.loadConfig(), ai.messages, {
+      signal: ai.ctrl.signal,
+      onAttempt: function (model, n) {
+        turn.status = n > 1 ? "That model is busy. Trying " + AI.shortModel(model) + "…" : "Thinking…";
+        if (mine === ai) renderAI();
+      },
+      onModel: function (model, skipped) { turn.via = AI.viaNote(model, skipped); },
+      onToken: function (t) {
+        turn.text = t;
+        var now = Date.now();
+        if (mine === ai && now - last > 60) { last = now; renderAI(); }
+      }
+    }).then(function (t) {
+      turn.text = t;
+      if (!t) { turn.error = "The model sent an empty reply. Try another model in Settings."; }
+      else mine.messages.push({ role: "assistant", content: t });
+    }).catch(function (e) {
+      if (e && e.name === "AbortError") { if (!turn.text) mine.turns.pop(); else mine.messages.push({ role: "assistant", content: turn.text }); return; }
+      turn.error = e.message;
+    }).then(function () {
+      mine.busy = false;
+      mine.ctrl = null;
+      if (mine === ai) renderAI();
+    });
+  }
+
+  function aiBriefing() {
+    if (ai.busy) { ai.ctrl.abort(); return; }
+    if (!current) return;
+    aiReset();
+    ai.personId = current.person.id;
+    ai.messages = AI.safetyBriefingMessages(briefingInput(current));
+    aiSend();
+  }
+
+  function aiAsk(ev) {
+    ev.preventDefault();
+    var q = $("ai-q").value.trim();
+    if (!q || ai.busy || !ai.messages) return;
+    $("ai-q").value = "";
+    ai.turns.push({ role: "user", text: q });
+    ai.messages.push({ role: "user", content: q.slice(0, 300) });
+    aiSend();
+  }
+
   function renderAll(m) {
     current = m;
+    renderAI();
     renderHero(m);
     renderAlerts(m);
     renderToday(m);
@@ -1036,6 +1136,11 @@
 
     $("theme-btn").addEventListener("click", toggleTheme);
     $("settings-btn").addEventListener("click", openSettings);
+    $("ai-go").addEventListener("click", aiBriefing);
+    $("ai-ask").addEventListener("submit", aiAsk);
+    AI.bindSettings({ url: "ai-url", key: "ai-key", model: "ai-model", models: "ai-models", backups: "ai-backups", auto: "ai-auto",
+      test: "ai-test", clear: "ai-clear", status: "ai-status" },
+      function () { renderAI(); });
     $("share-btn").addEventListener("click", share);
     $("refresh-btn").addEventListener("click", function () { refreshActive(); refreshFamily(true); });
 

@@ -59,6 +59,20 @@
 
       <!-- TODAY -->
       <section role="tabpanel" id="tab-today" aria-labelledby="t-today" class="panel">
+        <div id="ai-brief" class="card ai-brief" hidden>
+          <div class="ai-head">
+            <h2 class="card-title">✨ Your AI briefing</h2>
+            <button id="ai-go" class="btn ghost" type="button">Get my briefing</button>
+          </div>
+          <div id="ai-out" class="ai-out" aria-live="polite"></div>
+          <form id="ai-ask" class="ai-ask" hidden>
+            <label for="ai-q" class="sr-only">Ask a follow-up question</label>
+            <input id="ai-q" type="text" maxlength="300" autocomplete="off" placeholder="Ask a follow-up, e.g. Is 6pm OK for a run?">
+            <button class="btn" type="submit">Ask</button>
+          </form>
+          <p class="small muted ai-note">AI-generated from today's data. General guidance, not medical advice.</p>
+        </div>
+
         <h2 class="section-title">Right now <span class="hint">Tap a card for details</span></h2>
         <div id="tiles" class="tiles"></div>
         <div id="tile-detail" class="tile-detail" hidden></div>
@@ -224,6 +238,31 @@
         <p class="small muted">Alerts fire while SafeAir is open (it refreshes every 30 minutes). Tip: install it to your home screen from your browser's menu.</p>
       </div>
       <div class="field">
+        <div class="label">✨ AI briefing <span class="hint">optional</span></div>
+        <p class="small muted">Connect your own <a href="https://github.com/cheaper-inference/OmniRoute" target="_blank" rel="noopener">OmniRoute</a> router, or an <a href="https://openrouter.ai" target="_blank" rel="noopener">OpenRouter</a> key, to get a plain-language daily briefing and ask follow-up questions. Saved only in this browser.</p>
+        <label class="small" for="ai-url">AI service URL (OmniRoute or OpenRouter)</label>
+        <input id="ai-url" type="text" inputmode="url" autocomplete="off" spellcheck="false">
+        <div class="grid2">
+          <div>
+            <label class="small" for="ai-model">Model</label>
+            <input id="ai-model" type="text" list="ai-models" autocomplete="off" spellcheck="false" placeholder="Press Test">
+            <datalist id="ai-models"></datalist>
+          </div>
+          <div>
+            <label class="small" for="ai-key">API key (needed for OpenRouter)</label>
+            <input id="ai-key" type="password" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+        <label class="small" for="ai-backups">Backup models (optional, comma-separated, tried in order if the main one is busy)</label>
+        <input id="ai-backups" type="text" list="ai-models" autocomplete="off" spellcheck="false" placeholder="e.g. baidu/ernie-5.5-flash-preview:free">
+        <label class="ai-auto small"><input id="ai-auto" type="checkbox" checked> If those are busy too, automatically try other free models</label>
+        <div class="ai-btns">
+          <button id="ai-test" class="btn ghost" type="button">Test connection</button>
+          <button id="ai-clear" class="btn ghost" type="button">Turn off</button>
+        </div>
+        <p id="ai-status" class="small muted" role="status" aria-live="polite"></p>
+      </div>
+      <div class="field">
         <button id="set-reset" class="btn ghost danger" type="button">Reset everything</button>
       </div>
     </form>
@@ -231,6 +270,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <script src="../../assets/ai.js"></script>
   <script src="risk.js"></script>
   <script src="app.js"></script>
 </body>

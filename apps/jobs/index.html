@@ -25,7 +25,7 @@
       <div class="row resume-tools">
         <label class="file-btn secondary" for="resume-file">📄 Load a .txt / .md file</label>
         <input id="resume-file" class="sr-only" type="file" accept=".txt,.md,text/plain,text/markdown">
-        <span class="small muted">🔒 Your résumé stays in this browser. It is never uploaded.</span>
+        <span class="small muted">🔒 Your résumé stays in this browser. It is never uploaded, unless you turn on “Send my résumé” for the AI coach below.</span>
       </div>
 
       <div class="row">
@@ -51,6 +51,41 @@
         <span id="status" class="small muted" role="status" aria-live="polite"></span>
       </div>
     </section>
+
+    <details id="ai-card" class="card ai-card">
+      <summary><h2 id="ai-h">✨ AI coach <span class="small muted">(optional, uses your own AI service)</span></h2></summary>
+      <p class="small muted">Connect your own <a href="https://github.com/cheaper-inference/OmniRoute" target="_blank" rel="noopener">OmniRoute</a> router, or an <a href="https://openrouter.ai" target="_blank" rel="noopener">OpenRouter</a> key,
+        to get a “Coach me” button on every job: how well you fit, a cover-letter opener, and how to close your skill gaps.
+        These settings are saved only in this browser.</p>
+      <div class="row">
+        <div class="grow">
+          <label for="ai-url">AI service URL <span class="small muted">(OmniRoute or OpenRouter)</span></label>
+          <input id="ai-url" type="text" inputmode="url" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="grow">
+          <label for="ai-model">Model</label>
+          <input id="ai-model" type="text" list="ai-models" autocomplete="off" spellcheck="false" placeholder="Press Test to list models">
+          <datalist id="ai-models"></datalist>
+        </div>
+      </div>
+      <div class="row ai-row">
+        <div class="grow">
+          <label for="ai-key">API key <span class="small muted">(needed for OpenRouter; optional for OmniRoute)</span></label>
+          <input id="ai-key" type="password" autocomplete="off" spellcheck="false">
+        </div>
+        <button id="ai-test" type="button" class="secondary">Test connection</button>
+        <button id="ai-clear" type="button" class="secondary">Turn off</button>
+      </div>
+      <div class="row ai-row">
+        <div class="grow">
+          <label for="ai-backups">Backup models <span class="small muted">(optional, comma-separated, tried in order if the main one is busy)</span></label>
+          <input id="ai-backups" type="text" list="ai-models" autocomplete="off" spellcheck="false" placeholder="e.g. baidu/ernie-5.5-flash-preview:free">
+        </div>
+      </div>
+      <label class="chip ai-resume"><input id="ai-auto" type="checkbox" checked> If those are busy too, automatically try other free models</label>
+      <label class="chip ai-resume"><input id="ai-resume" type="checkbox"> Send my résumé text to my AI for better advice (otherwise only your skill list is sent)</label>
+      <p id="ai-status" class="small muted" role="status" aria-live="polite"></p>
+    </details>
 
     <section id="gaps" class="card" hidden aria-labelledby="gaps-h">
       <h2 id="gaps-h">Skills that would unlock more jobs</h2>
@@ -88,6 +123,7 @@
     </footer>
   </div>
 
+  <script src="../../assets/ai.js"></script>
   <script src="fit.js"></script>
   <script src="app.js"></script>
 </body>

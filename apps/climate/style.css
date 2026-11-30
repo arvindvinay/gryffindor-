@@ -542,7 +542,7 @@ input, select, textarea { font: inherit; color: inherit; }
 }
 .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
-input[type="text"], input[type="search"], input[type="number"] {
+input[type="text"], input[type="search"], input[type="number"], input[type="password"] {
   width: 100%;
   padding: 11px 14px;
   border: 1px solid var(--border);
@@ -716,3 +716,21 @@ details summary { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* AI briefing (OmniRoute) */
+.ai-brief { margin-bottom: 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, var(--surface)), var(--surface)); }
+.ai-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ai-head .card-title { margin: 0; }
+.ai-out:empty { display: none; }
+.ai-out { margin-top: 12px; display: grid; gap: 10px; }
+.ai-msg { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.ai-msg.q { font-weight: 700; color: var(--muted); }
+.ai-msg.q::before { content: "You: "; }
+.ai-msg.err { color: var(--danger); font-weight: 600; white-space: normal; }
+.ai-ask { display: flex; gap: 8px; margin-top: 12px; }
+.ai-ask input { flex: 1; min-width: 0; }
+.ai-note { margin: 10px 0 0; }
+.ai-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.ai-via { display: block; margin-top: 6px; white-space: normal; }
+.ai-auto { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-weight: 600; }
+#ai-backups { margin-bottom: 0; }
