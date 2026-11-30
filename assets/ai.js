@@ -123,6 +123,27 @@
       (c.message && typeof c.message.content === "string" ? c.message.content : "");
   }
 
+  /* Notes finish_reason and whether the model streamed hidden "reasoning" (thinking models). */
+  function inspect(payload, meta) {
+    var c = payload && payload.choices && payload.choices[0];
+    if (!c) return;
+    if (c.finish_reason) meta.finish = c.finish_reason;
+    var d = c.delta || c.message || {};
+    if (d.reasoning || d.reasoning_content || (d.reasoning_details && d.reasoning_details.length)) meta.reasoning = true;
+  }
+
+  function emptyReplyError(meta) {
+    if (meta.finish === "length") return new Error("The model ran out of room before writing an answer. Try again, or pick a different model.");
+    if (meta.reasoning) return new Error("The model only sent its hidden thinking and no answer. Try again, or pick a different model.");
+    if (meta.finish === "content_filter") return new Error("The model's safety filter blocked the reply. Try a different model.");
+    return new Error("The model sent an empty reply. Try again, or pick a different model.");
+  }
+
+  function finish(text, meta) {
+    if (!String(text || "").trim()) throw emptyReplyError(meta);
+    return text;
+  }
+
   /*
    * Chat completion. Streams tokens to opts.onToken(textSoFar) when the server streams,
    * and resolves with the full reply. opts.signal cancels it.
@@ -131,8 +152,11 @@
     opts = opts || {};
     var base = normalizeBaseUrl(cfg.baseUrl);
     if (!base || !cfg.model) return Promise.reject(new Error("Set up OmniRoute in settings first."));
+    // No max_tokens: thinking models spend part of the budget on hidden reasoning, and a low cap
+    // can leave nothing for the answer. Length is controlled by the prompt instead.
     var body = { model: cfg.model, messages: messages, stream: true, temperature: 0.4 };
     if (opts.maxTokens) body.max_tokens = opts.maxTokens;
+    var meta = { finish: null, reasoning: false };
     return doFetch(opts)(base + "/chat/completions", {
       method: "POST", headers: headers(cfg), body: JSON.stringify(body), signal: opts.signal
     }).catch(function (e) { if (e && e.name === "AbortError") throw e; throw networkError(cfg); })
@@ -143,12 +167,16 @@
           return r.text().then(function (t) {
             var text = "";
             if (type.indexOf("text/event-stream") !== -1 || /^\s*data:/.test(t)) {
-              parseSSE(t + "\n\n").events.forEach(function (d) { if (d !== "[DONE]") { try { text += deltaText(JSON.parse(d)); } catch (e) { /* skip */ } } });
+              parseSSE(t + "\n\n").events.forEach(function (d) {
+                if (d !== "[DONE]") { try { var j = JSON.parse(d); inspect(j, meta); text += deltaText(j); } catch (e) { /* skip */ } }
+              });
             } else {
-              text = deltaText(JSON.parse(t));
+              var j = JSON.parse(t);
+              inspect(j, meta);
+              text = deltaText(j);
             }
             if (opts.onToken) opts.onToken(text);
-            return text;
+            return finish(text, meta);
           });
         }
         var reader = r.body.getReader();
@@ -156,7 +184,7 @@
         var buf = "", text = "";
         function pump() {
           return reader.read().then(function (chunk) {
-            if (chunk.done) return text;
+            if (chunk.done) return finish(text, meta);
             buf += decoder.decode(chunk.value, { stream: true });
             var parsed = parseSSE(buf);
             buf = parsed.rest;
@@ -165,12 +193,13 @@
               if (d === "[DONE]") { finished = true; return; }
               try {
                 var j = JSON.parse(d);
-                if (j.error) throw new Error("OmniRoute: " + (j.error.message || JSON.stringify(j.error)));
+                if (j.error) throw new Error("AI service: " + (j.error.message || JSON.stringify(j.error)));
+                inspect(j, meta);
                 text += deltaText(j);
-              } catch (e) { if (/^OmniRoute:/.test(e.message)) throw e; }
+              } catch (e) { if (/^AI service:/.test(e.message)) throw e; }
             });
             if (opts.onToken) opts.onToken(text);
-            if (finished) { try { reader.cancel(); } catch (e) { /* ignore */ } return text; }
+            if (finished) { try { reader.cancel(); } catch (e) { /* ignore */ } return finish(text, meta); }
             return pump();
           });
         }

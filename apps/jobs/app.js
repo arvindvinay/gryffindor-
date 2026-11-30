@@ -257,7 +257,6 @@
     var last = 0;
     AI.chat(AI.loadConfig(), messages, {
       signal: ctrl.signal,
-      maxTokens: 700,
       onToken: function (t) {
         c.text = t;
         var now = Date.now();

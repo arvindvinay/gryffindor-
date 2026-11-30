@@ -825,7 +825,6 @@
     var last = 0;
     AI.chat(AI.loadConfig(), ai.messages, {
       signal: ai.ctrl.signal,
-      maxTokens: 500,
       onToken: function (t) {
         turn.text = t;
         var now = Date.now();
