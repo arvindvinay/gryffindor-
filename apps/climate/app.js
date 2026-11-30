@@ -94,7 +94,10 @@
   function placeLabel(p) { return p ? [p.name, p.admin1, p.country].filter(Boolean).join(", ") : ""; }
   function placeShort(p) { return p ? [p.name, p.country].filter(Boolean).join(", ") : ""; }
   function initials(name) {
-    return String(name || "?").trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join("").toUpperCase();
+    // First whole character of each word, so emoji aren't cut in half ("🦊 Fox" -> "🦊F", not "\uFFFDF").
+    var seg = typeof Intl !== "undefined" && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+    function first(w) { if (seg) { var it = seg.segment(w)[Symbol.iterator]().next(); return it.done ? "" : it.value.segment; } return Array.from(w)[0] || ""; }
+    return String(name || "?").trim().split(/\s+/).slice(0, 2).map(first).join("").toUpperCase() || "?";
   }
   function lvlClass(l) { return l === null || l === undefined ? "lvl-na" : "lvl-" + l; }
   function lvlName(l) { return l === null || l === undefined ? "No data" : Risk.LEVEL_NAMES[l]; }
@@ -644,6 +647,8 @@
   /* ======================= diary tab ======================= */
 
   var diaryDraft = null;
+  var DIARY_PAGE = 30;
+  var diaryShown = DIARY_PAGE;
 
   function todayKey() {
     if (current && current.data.current.time) return current.data.current.time.slice(0, 10);
@@ -688,7 +693,7 @@
         '<div class="track"><em>' + (f ? f.emoji : "•") + '</em><i style="height:' + h + "%;animation-delay:" + (i * 30) + 'ms"></i></div><small>' + e.date.slice(8, 10) + "</small></div>";
     }).join("") : '<span class="muted small">Your daily entries will appear here as a chart: bar height is that day\'s air quality, and the emoji is how you felt.</span>';
 
-    $("diary-list").innerHTML = entries.length ? entries.slice(0, 30).map(function (e) {
+    $("diary-list").innerHTML = entries.length ? entries.slice(0, diaryShown).map(function (e) {
       var f = Risk.FEELINGS.filter(function (x) { return x.key === e.feeling; })[0];
       var dt = new Date(e.date + "T12:00:00");
       return '<div class="entry"><div class="e-emoji" aria-hidden="true">' + (f ? f.emoji : "📝") + "</div><div>" +
@@ -696,7 +701,9 @@
         '<div class="e-meta">AQI ' + fmtN(e.aqi) + " · feels " + fmtT(e.feelsLike) +
         (e.symptoms.length ? " · " + esc(e.symptoms.join(", ")) : "") + (e.note ? " · “" + esc(e.note) + "”" : "") + "</div></div>" +
         '<button class="icon-btn" type="button" data-del="' + esc(e.id) + '" aria-label="Delete entry">🗑️</button></div>';
-    }).join("") : '<div class="empty">No entries yet. Log how you feel each day, and SafeAir will show whether air or heat affects you.</div>';
+    }).join("") + (entries.length > diaryShown
+      ? '<button class="btn ghost more-btn" type="button" data-more="1">Show older (' + (entries.length - diaryShown) + " more)</button>"
+      : "") : '<div class="empty">No entries yet. Log how you feel each day, and SafeAir will show whether air or heat affects you.</div>';
   }
 
   function saveDiary() {
@@ -740,19 +747,28 @@
     }).join("") + '<button type="button" class="fam add-card" data-add="1">＋ Add someone</button>';
   }
 
+  // At most 3 people refresh at once (each is 3 API calls), so a long list
+  // doesn't fire dozens of requests together and hit the free APIs' rate limits.
+  var FAMILY_CONCURRENCY = 3;
   function refreshFamily(force) {
-    store.people.forEach(function (p) {
-      if (p.id === store.activeId) return;
+    var queue = store.people.filter(function (p) {
+      if (p.id === store.activeId) return false;
       var c = cache[p.id];
-      if (!force && c && Date.now() - c.at < REFRESH_MS) return;
+      return force || !c || Date.now() - c.at >= REFRESH_MS;
+    });
+    function next() {
+      var p = queue.shift();
+      if (!p) return;
       fetchConditions(p.place).then(function (data) {
+        if (!personById(p.id)) return; // removed while loading
         cache[p.id] = { data: data, at: Date.now() };
         save();
         maybeNotify(p, Risk.assess(data.current, optsFor(p)));
         renderFamily();
         renderPeople();
-      }).catch(function () { /* card keeps last known state */ });
-    });
+      }).catch(function () { /* card keeps last known state */ }).then(next);
+    }
+    for (var i = 0; i < FAMILY_CONCURRENCY; i++) next();
   }
 
   /* ======================= tabs ======================= */
@@ -1004,7 +1020,7 @@
   function validateStep1() {
     readDraft();
     if (!draft.place) { $("person-error").textContent = "Pick a city from the list, or use your location."; $("p-city").focus(); return false; }
-    if (!draft.name) draft.name = draft.place.name === "My location" ? "Me" : draft.place.name;
+    if (!draft.name) draft.name = draft.place.name === "My location" ? "Me" : Array.from(draft.place.name).slice(0, 30).join("");
     $("person-error").textContent = "";
     return true;
   }
@@ -1012,7 +1028,7 @@
   function savePerson() {
     if (!validateStep1()) { if (dlgStep === 2) showStep(1); return; }
     readDraft();
-    if (!draft.name) draft.name = draft.place.name;
+    if (!draft.name) draft.name = Array.from(draft.place.name).slice(0, 30).join("");
     if (draft.id) {
       store.people = store.people.map(function (p) { return p.id === draft.id ? draft : p; });
       delete cache[draft.id];
@@ -1203,6 +1219,7 @@
     $("diary-note").addEventListener("input", function () { if (diaryDraft) diaryDraft.note = $("diary-note").value; });
     $("diary-save").addEventListener("click", saveDiary);
     $("diary-list").addEventListener("click", function (ev) {
+      if (ev.target.closest("button[data-more]")) { diaryShown += DIARY_PAGE; renderDiary(); return; }
       var b = ev.target.closest("button[data-del]");
       if (!b) return;
       store.diary = store.diary.filter(function (e) { return e.id !== b.dataset.del; });

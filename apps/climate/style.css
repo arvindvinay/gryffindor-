@@ -129,10 +129,18 @@ input, select, textarea { font: inherit; font-size: max(16px, 1em); color: inher
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 4px 0 12px;
+  padding: 4px 28px 12px 0;
   scrollbar-width: none;
 }
 .people-bar::-webkit-scrollbar { display: none; }
+/* Fade the right edge so it's clear more people are off-screen. */
+.people-bar { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+/* Mouse users can't swipe: give them a thin scrollbar. */
+@media (hover: hover) and (pointer: fine) {
+  .people-bar { scrollbar-width: thin; }
+  .people-bar::-webkit-scrollbar { display: block; height: 6px; }
+  .people-bar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+}
 .person-pill {
   flex: 0 0 auto;
   display: flex;
@@ -223,7 +231,7 @@ input, select, textarea { font: inherit; font-size: max(16px, 1em); color: inher
 .verdict { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
 .headline { margin: 6px 0 10px; font-size: 1rem; opacity: 0.95; }
 .hero-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 0.85rem; opacity: 0.9; }
-.hero-meta span { white-space: nowrap; }
+.hero-meta span { min-width: 0; overflow-wrap: anywhere; }
 .hero-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 .pill-btn {
   border: 1px solid rgba(255, 255, 255, 0.4);
@@ -586,9 +594,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, va
 .diary-list { display: grid; gap: 8px; }
 .entry {
   display: grid;
-  grid-template-columns: 40px 1fr auto;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   gap: 12px;
-  align-items: center;
+  align-items: start;
   padding: 12px 14px;
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -596,7 +604,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, va
 }
 .entry .e-emoji { font-size: 1.8rem; text-align: center; }
 .entry .e-date { font-weight: 700; }
-.entry .e-meta { font-size: 0.82rem; color: var(--muted); }
+.entry .e-meta { font-size: 0.82rem; color: var(--muted); overflow-wrap: anywhere; }
+.more-btn { justify-self: center; margin-top: 4px; }
 .entry .icon-btn { width: 34px; height: 34px; font-size: 0.85rem; }
 .empty { padding: 24px; text-align: center; color: var(--muted); border: 2px dashed var(--border); border-radius: var(--radius); }
 
@@ -625,7 +634,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, va
 .mini-ring .track { stroke: var(--bg-2); }
 .mini-ring .prog { stroke: var(--c); stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
 .mini-ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1rem; font-weight: 800; }
-.fam .f-name { font-weight: 800; }
+.fam > div:last-child { min-width: 0; }
+.fam .f-name { font-weight: 800; overflow-wrap: anywhere; }
+.fam .f-place, .fam .f-alert { overflow-wrap: anywhere; }
 .fam .f-place { font-size: 0.82rem; color: var(--muted); }
 .fam .f-verdict { font-size: 0.85rem; font-weight: 700; color: var(--c); }
 .fam .f-alert { font-size: 0.8rem; color: var(--danger); font-weight: 600; }
