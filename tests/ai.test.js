@@ -150,3 +150,77 @@ test("429 errors say whether the free pool or your own limit is full", async () 
   await assert.rejects(AI.chat(cfg, [], { fetch: async () => new Response(own, { status: 429 }) }), /request limit/);
   await assert.rejects(AI.chat(cfg, [], { fetch: async () => new Response("{}", { status: 402 }) }), /credit/);
 });
+
+/* ---------- automatic fallback ---------- */
+
+function fakeService(behaviour, models) {
+  const calls = [];
+  const fetch = async (url, init) => {
+    if (url.endsWith("/models")) { calls.push("LIST"); return new Response(JSON.stringify({ data: models || [] }), { status: 200 }); }
+    const model = JSON.parse(init.body).model;
+    calls.push(model);
+    const b = behaviour[model] || "ok";
+    if (typeof b === "number") return new Response(JSON.stringify({ error: { message: "x", metadata: { limit_source: "upstream_provider_shared_pool" } } }), { status: b });
+    if (b === "empty") return sseResponse(['data: {"choices":[{"delta":{"content":""},"finish_reason":"stop"}]}\n\n', "data: [DONE]\n\n"]);
+    if (b === "midfail") return sseResponse(['data: {"choices":[{"delta":{"content":"Half"}}]}\n\n', 'data: {"error":{"message":"boom"}}\n\n']);
+    return sseResponse([`data: {"choices":[{"delta":{"content":"from ${model}"}}]}\n\n`, "data: [DONE]\n\n"]);
+  };
+  return { fetch, calls };
+}
+
+test("chatAuto uses the main model when it works", async () => {
+  AI._resetFallback();
+  const s = fakeService({});
+  let note;
+  const out = await AI.chatAuto({ baseUrl: "http://x", model: "a" }, [], { fetch: s.fetch, onModel: (m, sk) => { note = AI.viaNote(m, sk); } });
+  assert.equal(out, "from a");
+  assert.deepEqual(s.calls, ["a"]);
+  assert.equal(note, "");
+});
+
+test("chatAuto falls back to backups, then free models, and remembers what worked", async () => {
+  AI._resetFallback();
+  const models = [{ id: "p/old:free", created: 1 }, { id: "p/new:free", created: 9 }, { id: "p/paid", created: 5 },
+    { id: "baidu/ernie-5.5-flash-preview:free", created: 2 }];
+  const s = fakeService({ a: 429, b: "empty", "baidu/ernie-5.5-flash-preview:free": 503 }, models);
+  const attempts = [];
+  let via;
+  const out = await AI.chatAuto({ baseUrl: "http://x", model: "a", backups: "b" }, [], {
+    fetch: s.fetch, onAttempt: (m) => attempts.push(m), onModel: (m, sk) => { via = AI.viaNote(m, sk); } });
+  // preferred free models first, then other free ones newest first; paid ones never added automatically
+  assert.deepEqual(s.calls, ["a", "b", "LIST", "baidu/ernie-5.5-flash-preview:free", "p/new:free"]);
+  assert.equal(out, "from p/new:free");
+  assert.deepEqual(attempts, ["a", "b", "baidu/ernie-5.5-flash-preview:free", "p/new:free"]);
+  assert.match(via, /Answered by new:free \(a, b, ernie-5.5-flash-preview:free were busy/);
+  // next call starts with the model that worked
+  const s2 = fakeService({ a: 429 }, models);
+  await AI.chatAuto({ baseUrl: "http://x", model: "a", backups: "b" }, [], { fetch: s2.fetch });
+  assert.deepEqual(s2.calls, ["p/new:free"]);
+});
+
+test("chatAuto does not switch on a bad key, partial answers or when auto is off", async () => {
+  AI._resetFallback();
+  const s = fakeService({ a: 401 });
+  await assert.rejects(AI.chatAuto({ baseUrl: "http://x", model: "a", backups: "b" }, [], { fetch: s.fetch }), /API key/);
+  assert.deepEqual(s.calls, ["a"]);
+  const m = fakeService({ a: "midfail" });
+  await assert.rejects(AI.chatAuto({ baseUrl: "http://x", model: "a", backups: "b" }, [], { fetch: m.fetch }), /boom/);
+  assert.deepEqual(m.calls, ["a"]);
+  const off = fakeService({ a: 429 }, [{ id: "z:free" }]);
+  await assert.rejects(AI.chatAuto({ baseUrl: "http://x", model: "a", autoFree: false }, [], { fetch: off.fetch }), /busy for everyone/);
+  assert.deepEqual(off.calls, ["a"]);
+});
+
+test("chatAuto stops after 5 tries with a clear message", async () => {
+  AI._resetFallback();
+  const ids = ["f1:free", "f2:free", "f3:free", "f4:free", "f5:free", "f6:free"];
+  const busy = {}; ids.concat("a").forEach((m) => { busy[m] = 429; });
+  const s = fakeService(busy, ids.map((id) => ({ id })));
+  await assert.rejects(AI.chatAuto({ baseUrl: "http://x", model: "a" }, [], { fetch: s.fetch }), /Tried 5 models/);
+  assert.equal(s.calls.filter((c) => c !== "LIST").length, 5);
+});
+
+test("parseModelList splits on commas and spaces", () => {
+  assert.deepEqual(AI.parseModelList(" a, b\nc ,a "), ["a", "b", "c"]);
+  assert.deepEqual(AI.parseModelList(""), []);
+});

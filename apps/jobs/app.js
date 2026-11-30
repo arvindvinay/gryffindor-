@@ -217,9 +217,9 @@
     var c = state.coach[id];
     if (!c) return "";
     var body = c.error ? '<span class="error">' + esc(c.error) + "</span>" :
-      c.text ? AI.replyHtml(c.text) : '<span class="muted">Thinking…</span>';
+      c.text ? AI.replyHtml(c.text) : '<span class="muted">' + esc(c.status || "Thinking…") + "</span>";
     return '<div class="coach" data-coach-out="' + esc(id) + '" aria-live="polite">' + body +
-      (c.text && !c.busy && !c.error ? '<span class="coach-note small muted">AI-generated from the job post. Check it before you use it.</span>' : "") +
+      (c.text && !c.busy && !c.error ? '<span class="coach-note small muted">' + (c.via ? esc(c.via) + " " : "") + "AI-generated from the job post. Check it before you use it.</span>" : "") +
       "</div>";
   }
 
@@ -243,7 +243,7 @@
     var j = state.ranked.find(function (x) { return x.id === id; });
     if (!j) return;
     var ctrl = new AbortController();
-    c = state.coach[id] = { text: "", busy: true, error: "", ctrl: ctrl };
+    c = state.coach[id] = { text: "", busy: true, error: "", ctrl: ctrl, status: "", via: "" };
     refreshCoach(id);
     var messages = AI.jobCoachMessages({
       job: j,
@@ -255,8 +255,13 @@
       resume: state.coachResume ? $("resume").value : ""
     });
     var last = 0;
-    AI.chat(AI.loadConfig(), messages, {
+    AI.chatAuto(AI.loadConfig(), messages, {
       signal: ctrl.signal,
+      onAttempt: function (model, n) {
+        c.status = n > 1 ? "That model is busy. Trying " + AI.shortModel(model) + "…" : "Thinking…";
+        refreshCoach(id);
+      },
+      onModel: function (model, skipped) { c.via = AI.viaNote(model, skipped); },
       onToken: function (t) {
         c.text = t;
         var now = Date.now();
@@ -279,7 +284,8 @@
     if (!AI.isConfigured(cfg)) $("ai-card").open = false;
     $("ai-resume").checked = state.coachResume;
     $("ai-resume").addEventListener("change", function () { state.coachResume = $("ai-resume").checked; save(); });
-    AI.bindSettings({ url: "ai-url", key: "ai-key", model: "ai-model", models: "ai-models", test: "ai-test", clear: "ai-clear", status: "ai-status" },
+    AI.bindSettings({ url: "ai-url", key: "ai-key", model: "ai-model", models: "ai-models", backups: "ai-backups", auto: "ai-auto",
+      test: "ai-test", clear: "ai-clear", status: "ai-status" },
       function () { if (state.jobs) renderResults(); });
   }
 

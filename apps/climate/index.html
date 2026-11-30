@@ -253,6 +253,9 @@
             <input id="ai-key" type="password" autocomplete="off" spellcheck="false">
           </div>
         </div>
+        <label class="small" for="ai-backups">Backup models (optional, comma-separated, tried in order if the main one is busy)</label>
+        <input id="ai-backups" type="text" list="ai-models" autocomplete="off" spellcheck="false" placeholder="e.g. baidu/ernie-5.5-flash-preview:free">
+        <label class="ai-auto small"><input id="ai-auto" type="checkbox" checked> If those are busy too, automatically try other free models</label>
         <div class="ai-btns">
           <button id="ai-test" class="btn ghost" type="button">Test connection</button>
           <button id="ai-clear" class="btn ghost" type="button">Turn off</button>

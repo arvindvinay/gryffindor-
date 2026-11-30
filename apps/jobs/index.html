@@ -76,6 +76,13 @@
         <button id="ai-test" type="button" class="secondary">Test connection</button>
         <button id="ai-clear" type="button" class="secondary">Turn off</button>
       </div>
+      <div class="row ai-row">
+        <div class="grow">
+          <label for="ai-backups">Backup models <span class="small muted">(optional, comma-separated, tried in order if the main one is busy)</span></label>
+          <input id="ai-backups" type="text" list="ai-models" autocomplete="off" spellcheck="false" placeholder="e.g. baidu/ernie-5.5-flash-preview:free">
+        </div>
+      </div>
+      <label class="chip ai-resume"><input id="ai-auto" type="checkbox" checked> If those are busy too, automatically try other free models</label>
       <label class="chip ai-resume"><input id="ai-resume" type="checkbox"> Send my résumé text to my AI for better advice (otherwise only your skill list is sent)</label>
       <p id="ai-status" class="small muted" role="status" aria-live="polite"></p>
     </details>

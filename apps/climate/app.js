@@ -790,7 +790,8 @@
     $("ai-out").innerHTML = ai.turns.map(function (t) {
       if (t.error) return '<div class="ai-msg err">' + esc(t.error) + "</div>";
       if (t.role === "user") return '<div class="ai-msg q">' + esc(t.text) + "</div>";
-      return '<div class="ai-msg">' + (t.text ? AI.replyHtml(t.text) : '<span class="muted">Thinking…</span>') + "</div>";
+      return '<div class="ai-msg">' + (t.text ? AI.replyHtml(t.text) : '<span class="muted">' + esc(t.status || "Thinking…") + "</span>") +
+        (t.via && t.text ? '<span class="ai-via small muted">' + esc(t.via) + "</span>" : "") + "</div>";
     }).join("");
     var answered = ai.turns.some(function (t) { return t.role === "assistant" && t.text; });
     $("ai-ask").hidden = !answered;
@@ -823,8 +824,13 @@
     var mine = ai;
     renderAI();
     var last = 0;
-    AI.chat(AI.loadConfig(), ai.messages, {
+    AI.chatAuto(AI.loadConfig(), ai.messages, {
       signal: ai.ctrl.signal,
+      onAttempt: function (model, n) {
+        turn.status = n > 1 ? "That model is busy. Trying " + AI.shortModel(model) + "…" : "Thinking…";
+        if (mine === ai) renderAI();
+      },
+      onModel: function (model, skipped) { turn.via = AI.viaNote(model, skipped); },
       onToken: function (t) {
         turn.text = t;
         var now = Date.now();
@@ -1132,7 +1138,8 @@
     $("settings-btn").addEventListener("click", openSettings);
     $("ai-go").addEventListener("click", aiBriefing);
     $("ai-ask").addEventListener("submit", aiAsk);
-    AI.bindSettings({ url: "ai-url", key: "ai-key", model: "ai-model", models: "ai-models", test: "ai-test", clear: "ai-clear", status: "ai-status" },
+    AI.bindSettings({ url: "ai-url", key: "ai-key", model: "ai-model", models: "ai-models", backups: "ai-backups", auto: "ai-auto",
+      test: "ai-test", clear: "ai-clear", status: "ai-status" },
       function () { renderAI(); });
     $("share-btn").addEventListener("click", share);
     $("refresh-btn").addEventListener("click", function () { refreshActive(); refreshFamily(true); });
