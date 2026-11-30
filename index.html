@@ -1,58 +1,366 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-type="software" data-radius="round" data-ground="sky" data-buttons="solid" data-motion>
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gryffindor Apps</title>
-  <meta name="description" content="Small, useful apps built on free public APIs.">
-  <link rel="stylesheet" href="assets/base.css">
-  <style>
-    .apps { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-    .app { text-decoration: none; color: inherit; display: block; }
-    .app:hover .card { border-color: var(--accent); }
-    .app .icon { font-size: 2rem; }
-    .app h2 { margin: 8px 0 4px; }
-    .app p { margin: 0; color: var(--muted); }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gryffindor Apps: free browser apps for safety, jobs and kids</title>
+<meta name="description" content="SafeAir Daily, Job Radar, Primer and API Drift Watch run in your browser with no account, and what you type stays on your device.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Gryffindor Apps: free browser apps for safety, jobs and kids">
+<meta property="og:description" content="Four free apps that run in your browser with no account. What you type stays on your device.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#eef0f3">
+<!-- <link rel="canonical" href="https://[the site's domain]/"> : add once the site has its own domain -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400..700&family=Chivo+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #eef0f3; --p-surface: #e2e5ea; --p-ink: #0b0c0e; --p-muted: #5d6470;
+  --p-accent: #1f2de6; --p-accent-ink: #ffffff; --p-action: #1f2de6; --p-action-ink: #ffffff;
+  --p-inv-bg: #0b0c0e; --p-inv-surface: #17181a; --p-inv-ink: #eef0f3; --p-inv-muted: #8e8f92;
+  --p-inv-accent: #eef0f3; --p-inv-accent-ink: #0b0c0e; --p-inv-action: #eef0f3; --p-inv-action-ink: #0b0c0e;
+  --font-display: "Chivo", system-ui, sans-serif;
+  --font-text: "Chivo", system-ui, sans-serif;
+  --font-mono: "Chivo Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+  --ly-scale: 0.96;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/window/fragment.css">
+<link rel="stylesheet" href="assets/ui/doc/fragment.css">
+<link rel="stylesheet" href="assets/ui/diff-review/fragment.css">
+<link rel="stylesheet" href="assets/ui/checklist/fragment.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/pinned-chapters/moment.js">
+<style>
+  /* hero: the SafeAir phone capture fills the frame from its top */
+  .hero__media img { object-position: 50% 0; }
+  /* Primer: the lesson capture sits at the frame's corner, cut by its right and bottom edges */
+  .shot { display: block; width: 100%; height: auto; border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); background: #fff; }
+  #primer .at-corner { --w: 720px; width: var(--w); }
+  /* app-frame (sections-library.md, app-frame) */
+  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  .app > .app__pane--open > .ui-doc { padding: var(--s-6); }
+  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+  @media (max-width: 1023px) {
+    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .app > .app__pane--list { max-height: 252px; }
+    .app > .app__pane--list::after { display: none; }
+    .app .ui-win__side { display: none; }
+    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+  }
+  @media (max-width: 639px) {
+    .app.ui { grid-template-rows: minmax(0, 1fr); }
+    .app > .app__pane--list { display: none; }
+    .app > .app__pane + .app__pane { border-top: 0; }
+  }
+  /* pinned-chapters visuals: the capture and the fragments fill their frame from the top */
+  #questions .faq-shot { height: 360px; margin-top: var(--s-6); }
+  #questions .faq-shot .frame__img { object-position: 50% 30%; }
+  @media (min-width: 640px) and (max-width: 1023px) { #questions .faq-shot { display: none; } }
+  @media (max-width: 639px) { #questions .faq-shot { height: 160px; } }
+  .mo-pc__visual { margin: 0; }
+  /* at rest on a phone the moment is as tall as its steps; hold it at its two screens (layout-v4.md: 1H or 2H) */
+  @media (max-width: 639px) { main > #upkeep[data-moment]:not(.is-live) { min-height: calc(2 * 100lvh); } }
+  .mo-pc__visual img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  .mo-pc__visual > .ui { width: 100%; }
+  /* contract fields are checked, not removed */
+  #upkeep .ui-check.is-done .ui-check__label { color: var(--u-ink); }
+  #upkeep .ui-check.is-done .ui-check__label::after { transform: scaleX(0); }
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <header class="top">
-      <div>
-        <h1>Gryffindor Apps</h1>
-        <p>Useful apps built on free APIs from the <a href="public-apis/README.md">public-apis</a> list.</p>
+<!-- type: software (four free browser apps; the main action opens SafeAir Daily)
+     deal: hero split, nav nav-centre, close close-word, footer footer-dark, rhythm dark-band, buttons solid, mark initial,
+           palette cool-grey-cobalt, type chivo, radius round, ground sky, grounds none
+     effect: gradient-mesh in the one [data-visual] frame (#primer)
+     moments: pinned-chapters in #upkeep (dark band, three steps of API Drift Watch) -->
+
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark mark--initial" aria-hidden="true">G</span>Gryffindor</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="#primer">Apps <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Everyday</p>
+              <a href="apps/climate/index.html">SafeAir Daily<span>Heat, air and UV in one score</span></a>
+              <a href="apps/jobs/index.html">Job Radar<span>Remote jobs ranked by fit</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Family and upkeep</p>
+              <a href="apps/primer/index.html">Primer<span>Reading and maths, ages 4 to 10</span></a>
+              <a href="apps/api-watch/index.html">API Drift Watch<span>Fixes code when an API changes</span></a>
+            </div>
+          </div>
+        </div>
       </div>
-    </header>
-    <div class="apps">
-      <a class="app" href="apps/climate/index.html">
-        <div class="card">
-          <div class="icon" aria-hidden="true">🌡️</div>
-          <h2>SafeAir Daily</h2>
-          <p>Your personal daily safety check: one score for heat, air, UV, pollen and earthquakes, an activity planner, a 5-day outlook, a health diary that spots patterns, and family tracking.</p>
+      <div class="nav__item"><a class="nav__link" href="#jobs">Jobs</a></div>
+      <div class="nav__item"><a class="nav__link" href="#upkeep">Upkeep</a></div>
+      <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="apps/climate/index.html">Try SafeAir</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>4 apps, no account, nothing to install</p>
+        <h1 id="hero-h">Free browser apps for safety, jobs and kids</h1>
+        <p class="hero__lead">SafeAir Daily scores today's heat, air, UV, pollen and earthquakes from 0 to 100 for where you are. Job Radar, Primer and API Drift Watch sit beside it.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="apps/climate/index.html">Try SafeAir<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#primer">See the other three</a></div>
+      </div>
+      <div class="hero__media span-6 start-7">
+        <img src="assets/shots/safeair-today.jpg" width="740" height="1601" alt="SafeAir Daily on a phone: a safety score of 100, Good to go, with heat, air quality, UV and pollen cards" fetchpriority="high" data-source="client" data-subject="SafeAir Daily, today screen">
+        <div class="ly-float">
+          <div class="ly-float__row"><span class="ly-live">Live data</span><span>every 30 min</span></div>
+          <div class="ly-float__title">Weather and air from Open-Meteo, quakes from USGS</div>
         </div>
-      </a>
-      <a class="app" href="apps/jobs/index.html">
-        <div class="card">
-          <div class="icon" aria-hidden="true">💼</div>
-          <h2>Job Radar</h2>
-          <p>Remote and tech jobs from several boards, ranked by how well they fit your résumé, with the skills that would unlock more jobs.</p>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="primer" aria-labelledby="primer-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-6">
+          <h2 id="primer-h">Primer teaches reading and maths to ages 4 to 10</h2>
+          <p class="t-lead">A ten-question warm-up finds each child's level. After a wrong answer, Primer explains again with pictures, a story or steps.</p>
+          <ul class="facts">
+            <li>Reads every question aloud for children who can't read yet</li>
+            <li>Builds lessons round what they like: dinosaurs, space, animals</li>
+            <li>Shows parents every answer and sets time limits</li>
+          </ul>
+          <a class="link" href="apps/primer/index.html">Open Primer</a>
         </div>
-      </a>
-      <a class="app" href="apps/primer/index.html">
-        <div class="card">
-          <div class="icon" aria-hidden="true">📚</div>
-          <h2>Primer</h2>
-          <p>A patient tutor for ages 4–10: reading, spelling and maths that adapts to every answer, reads aloud, and shows parents exactly what their child has learned.</p>
+        <div class="frame frame--split span-6 start-7" data-visual data-fx="gradient-mesh" data-fx-seed="7">
+          <div class="stage stage--fade-br">
+            <div class="at-corner" style="--ax:56px;--ay:56px">
+              <img class="shot" src="assets/shots/primer-lesson.jpg" srcset="assets/shots/primer-lesson-sm.jpg 640w, assets/shots/primer-lesson.jpg 1440w" sizes="(max-width: 639px) 320px, 720px" width="1440" height="562" alt="A Primer warm-up question: four cats, 2 + 2 = ?, with the answers 4, 6 and 2" loading="lazy" data-source="client" data-subject="Primer, a lesson">
+            </div>
+          </div>
         </div>
-      </a>
-      <a class="app" href="apps/api-watch/index.html">
-        <div class="card">
-          <div class="icon" aria-hidden="true">🛠️</div>
-          <h2>API Drift Watch</h2>
-          <p>Checks the outside APIs these apps depend on every day, spots breaking changes, and writes the code fix as a pull request.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="jobs" aria-labelledby="jobs-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 id="jobs-h" class="span-5">Job Radar ranks remote jobs against your résumé</h2>
+        <div class="span-6 start-7 stack-4">
+          <p>Paste your résumé and Job Radar scores listings from Arbeitnow and Remote OK, then names the skills you lack. The résumé never leaves your browser.</p>
+          <a class="link" href="apps/jobs/index.html">Open Job Radar</a>
         </div>
-      </a>
+      </div>
+      <div class="ui app fill" role="img" aria-label="Job Radar: a list of remote jobs with their fit to the résumé, beside an open job with the skills it asks for marked" data-ui-pause-host>
+        <div class="app__pane app__pane--list">
+          <div class="ui ui-panel ui-win" data-ui="window" data-open="Fit" data-work="Checking" data-done="Saved">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb">Job Radar <i>/</i> <b>Best fit</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Search</span><span class="ui-kbd">/</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true">
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Best fit<em>38</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>New<em>12</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h8v11l-4-3-4 3z"/></svg>Saved<em>4</em></span>
+                <span class="ui-win__label">Boards</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Arbeitnow</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Remote OK</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols" aria-hidden="true"><span>Company</span><span>Role</span><span>Fit</span><span>Posted</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">VO</span><span class="ui-win__who">Varnoq</span><span class="ui-win__sub">Frontend developer · Remote, EU</span><span class="ui-win__st" data-st>91% fit</span><span class="ui-win__age">2d</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">TL</span><span class="ui-win__who">Tellwick</span><span class="ui-win__sub">Web engineer, JavaScript · Berlin</span><span class="ui-win__st" data-st>87% fit</span><span class="ui-win__age">1d</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">MB</span><span class="ui-win__who">Mobrae</span><span class="ui-win__sub">UI developer · Remote</span><span class="ui-win__st" data-st>84% fit</span><span class="ui-win__age">3d</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">QS</span><span class="ui-win__who">Quistel</span><span class="ui-win__sub">Full-stack developer · Remote</span><span class="ui-win__st is-you" data-st>Learn TypeScript</span><span class="ui-win__age">4d</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">HR</span><span class="ui-win__who">Harvoe</span><span class="ui-win__sub">Accessibility developer · Remote, UK</span><span class="ui-win__st" data-st>79% fit</span><span class="ui-win__age">5d</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">ZE</span><span class="ui-win__who">Zelmar</span><span class="ui-win__sub">Frontend engineer, maps · Hamburg</span><span class="ui-win__st" data-st>76% fit</span><span class="ui-win__age">6d</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">OK</span><span class="ui-win__who">Orkly</span><span class="ui-win__sub">JavaScript developer · Remote</span><span class="ui-win__st is-done" data-st>Saved</span><span class="ui-win__age">6d</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">PN</span><span class="ui-win__who">Pendrix</span><span class="ui-win__sub">Web developer, design systems · Remote</span><span class="ui-win__st" data-st>72% fit</span><span class="ui-win__age">1w</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">SV</span><span class="ui-win__who">Solvard</span><span class="ui-win__sub">Junior frontend developer · Munich</span><span class="ui-win__st" data-st>70% fit</span><span class="ui-win__age">1w</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">CR</span><span class="ui-win__who">Cartlow</span><span class="ui-win__sub">Frontend developer, e-commerce · Remote</span><span class="ui-win__st" data-st>68% fit</span><span class="ui-win__age">1w</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open" data-ui-loop>
+          <div class="ui ui-doc" data-ui="doc">
+            <article class="ui-doc__page">
+              <div class="ui-doc__label">Varnoq · Remote OK · posted 2 days ago</div>
+              <div class="ui-doc__title">Frontend developer, remote in the EU</div>
+              <div class="ui-doc__text">You will build our customer dashboard in <mark class="ui-doc__mark is-on">JavaScript</mark> and <mark class="ui-doc__mark" data-kind="On your résumé" data-msg="React is in your last two jobs." data-where="Your résumé, Experience">React</mark>, with a small team across three time zones.</div>
+              <div class="ui-doc__text">You know <mark class="ui-doc__mark" data-kind="On your résumé" data-msg="You list CSS and accessibility work." data-where="Your résumé, Skills">CSS and accessibility</mark>, write tests, and have shipped to real users.</div>
+              <div class="ui-doc__text">Nice to have: <mark class="ui-doc__mark" data-kind="Missing" data-msg="TypeScript is asked for here and in many of your matches." data-where="Skills to learn">TypeScript</mark> and experience with maps or charts.</div>
+              <div class="ui-doc__text">Full time, 40 hours a week, home office budget, start in January.</div>
+              <div class="ui-doc__text">Apply on Remote OK with your CV and one project you are proud of.</div>
+            </article>
+            <aside class="ui-doc__note ui-panel is-on" aria-live="polite">
+              <div class="ui-doc__kind"><span class="ui-doc__dot"></span><span data-doc-kind>On your résumé</span></div>
+              <div class="ui-doc__msg" data-doc-msg>JavaScript is in all three of your last jobs.</div>
+              <div class="ui-doc__where" data-doc-where>Your résumé, Experience</div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="upkeep" style="--h: 2; --hm: 2" data-moment="pinned-chapters" aria-labelledby="upkeep-h">
+    <div class="wrap mo-pc__grid">
+      <div class="mo-pc__text">
+        <h2 id="upkeep-h">API Drift Watch fixes the apps when an API changes</h2>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>Each API gets a contract</h3>
+            <p>A contract lists every field our code reads, such as the 17 fields SafeAir takes from the Open-Meteo forecast.</p>
+            <figure class="mo-pc__visual">
+              <div class="ui ui-panel ui-checks" data-ui="checklist" role="img" aria-label="The Open-Meteo forecast contract: the fields SafeAir reads, each one checked">
+                <div class="ui-checks__head"><div class="ui-title">Open-Meteo Forecast · contract</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>17 of 17</div></div>
+                <div class="ui-checks__bar"><i data-checks-bar style="--k:1"></i></div>
+                <ul class="ui-checks__list">
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">current.temperature_2m</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">current.apparent_temperature</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">current.uv_index</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">hourly.precipitation_probability</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">hourly.weather_code</span></li>
+                </ul>
+              </div>
+            </figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>A GitHub Action checks every API daily</h3>
+            <p>Each morning it calls the six APIs and compares every reply with its contract.</p>
+            <figure class="mo-pc__visual"><img src="assets/shots/apiwatch-check.jpg" srcset="assets/shots/apiwatch-check-sm.jpg 640w, assets/shots/apiwatch-check.jpg 1260w" sizes="(max-width: 1023px) 342px, 628px" alt="API Drift Watch: all 6 reachable APIs match what our code reads, with Open-Meteo and USGS listed as matching" width="1260" height="916" loading="lazy"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>A safe API rename becomes a pull request</h3>
+            <p>It rewrites the code, runs the tests and opens a pull request. A riskier change opens an issue instead.</p>
+            <figure class="mo-pc__visual">
+              <div class="ui ui-panel ui-diff" data-ui="diff-review" role="img" aria-label="A pull request from API Drift Watch that renames a field SafeAir reads, with the tests passing">
+                <div class="ui-diff__head">
+                  <span class="ui-diff__tool" aria-hidden="true"><img src="assets/ui/icons/github.svg" alt="" width="16" height="16" loading="lazy"></span>
+                  <span class="ui-diff__repo">gryffindor-</span><i class="ui-diff__slash" aria-hidden="true">/</i>
+                  <span class="ui-diff__path"><span class="ui-diff__dir">apps/climate/</span><b>app.js</b></span>
+                  <span class="ui-spacer"></span>
+                  <span class="ui-diff__stat"><b class="is-add"><span class="ui-diff__now">+1</span></b><b class="is-del"><span class="ui-diff__now">&minus;1</span></b></span>
+                </div>
+                <div class="ui-diff__hunk"><span>@@ -191,6 +191,6 @@</span> <em class="ui-diff__sig">H.time.forEach(function (t, i) {</em></div>
+                <div class="ui-diff__lines">
+                  <div class="ui-diff__ln"><i>191</i><i>191</i><span class="ui-diff__code" data-i="1"><span class="ui-diff__ind">  </span>temp: H.temperature_2m[i],</span></div>
+                  <div class="ui-diff__ln is-del"><i>192</i><i></i><span class="ui-diff__code" data-i="1"><span class="ui-diff__ind">  </span>precip: H.<mark class="ui-diff__w">precipitation_probability</mark>[i],</span></div>
+                  <div class="ui-diff__ln is-add"><i></i><i>192</i><span class="ui-diff__code" data-i="1"><span class="ui-diff__ind">  </span>precip: H.<mark class="ui-diff__w">precip_probability</mark>[i],</span></div>
+                  <div class="ui-diff__thread">
+                    <div class="ui-diff__by">
+                      <span class="ui-avatar" data-tone="4">AW</span>
+                      <span class="ui-diff__name">API Drift Watch</span>
+                      <span class="ui-diff__time">06:02</span>
+                      <span class="ui-spacer"></span>
+                      <span class="ui-chip"><svg viewBox="0 0 16 16" aria-hidden="true" width="12" height="12"><path d="m4 8.4 2.6 2.6L12 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>76 tests pass</span>
+                    </div>
+                    <div class="ui-diff__msg">Open-Meteo renamed this field. Safe rename, code updated.</div>
+                  </div>
+                  <div class="ui-diff__ln"><i>193</i><i>193</i><span class="ui-diff__code" data-i="1"><span class="ui-diff__ind">  </span>uv: H.uv_index[i],</span></div>
+                  <div class="ui-diff__ln"><i>194</i><i>194</i><span class="ui-diff__code" data-i="1"><span class="ui-diff__ind">  </span>code: H.weather_code[i]</span></div>
+                </div>
+              </div>
+            </figure>
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"></div>
+    </div>
+  </section>
+
+  <section class="section" id="questions" aria-labelledby="questions-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-4">
+          <h2 id="questions-h">Questions</h2>
+          <p class="muted">About cost, your data and the APIs behind the apps.</p>
+          <a class="link" href="mailto:hello@gryffindor.example">Email us</a>
+          <div class="frame frame--photo faq-shot"><img class="frame__img" src="assets/shots/safeair-plan.jpg" width="780" height="560" alt="SafeAir Daily's planner on a phone: activities to pick from, and Walk now: low risk, with the best time of day" loading="lazy" data-source="client" data-subject="SafeAir Daily, planner"></div>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>Do the apps cost anything?</h3><p>No. All four are free, and the APIs they call are free and need no key.</p></div>
+          <div class="faq__item"><h3>Do I need an account for the apps?</h3><p>No. Open an app and start; there is nothing to sign up for.</p></div>
+          <div class="faq__item"><h3>Where do the apps keep my data?</h3><p>It stays on your device. Places, diary entries, your résumé and a child's progress are kept in this browser's storage.</p></div>
+          <div class="faq__item"><h3>Do the apps work on a phone?</h3><p>Yes. SafeAir Daily and Primer can be added to your home screen and open like an app.</p></div>
+          <div class="faq__item"><h3>Which APIs do they use?</h3><p>Open-Meteo for weather, air and places, USGS for earthquakes, and Arbeitnow and Remote OK for jobs.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Check today's air and heat</h2><p class="t-lead">Free, with no account, on your phone or laptop.</p></div>
+        <a class="btn btn--primary" href="apps/climate/index.html">Try SafeAir<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">Gryffindor</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="footer__mark" href="#top"><span class="mark mark--initial" aria-hidden="true">G</span>Gryffindor</a>
+          <p class="footer__lede">Four free apps built on public APIs, kept working by API Drift Watch.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Apps</h3><ul><li><a href="apps/climate/index.html">SafeAir Daily</a></li><li><a href="apps/jobs/index.html">Job Radar</a></li><li><a href="apps/primer/index.html">Primer</a></li><li><a href="apps/api-watch/index.html">API Drift Watch</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Parents</h3><ul><li><a href="apps/primer/parents.html">Primer for parents</a></li><li><a href="#primer">How Primer teaches</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>This page</h3><ul><li><a href="#jobs">Job Radar</a></li><li><a href="#upkeep">Upkeep</a></li><li><a href="#questions">Questions</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Data</h3><ul><li><a href="public-apis/README.md">Public APIs list</a></li><li><a href="mailto:hello@gryffindor.example">Email us</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Gryffindor Apps</span>
+        <div class="socials"></div>
+      </div>
     </div>
   </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
 </body>
 </html>
