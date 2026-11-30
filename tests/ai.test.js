@@ -113,3 +113,31 @@ test("replyHtml escapes HTML and tidies Markdown", () => {
   assert.ok(h.includes("<b>Strong</b>"));
   assert.ok(h.includes("- one"));
 });
+
+test("chat sends no max_tokens by default", async () => {
+  let body;
+  const fetch = async (url, init) => { body = JSON.parse(init.body); return sseResponse(['data: {"choices":[{"delta":{"content":"ok"}}]}\n\n', "data: [DONE]\n\n"]); };
+  await AI.chat({ baseUrl: "http://x", model: "m" }, [], { fetch });
+  assert.equal("max_tokens" in body, false);
+});
+
+test("chat explains empty replies from thinking models", async () => {
+  const cfg = { baseUrl: "http://x", model: "m" };
+  const thinkingOnly = async () => sseResponse([
+    'data: {"choices":[{"delta":{"content":"","reasoning":"Let me think"}}]}\n\n',
+    'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n', "data: [DONE]\n\n"]);
+  await assert.rejects(AI.chat(cfg, [], { fetch: thinkingOnly }), /hidden thinking/);
+  const cutOff = async () => sseResponse([
+    'data: {"choices":[{"delta":{"reasoning":"..."}}]}\n\n',
+    'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\n']);
+  await assert.rejects(AI.chat(cfg, [], { fetch: cutOff }), /ran out of room/);
+  const blank = async () => new Response(JSON.stringify({ choices: [{ message: { content: "  " } }] }), { status: 200 });
+  await assert.rejects(AI.chat(cfg, [], { fetch: blank }), /empty reply/);
+});
+
+test("chat keeps the answer when reasoning comes first", async () => {
+  const fetch = async () => sseResponse([
+    'data: {"choices":[{"delta":{"reasoning":"hmm"}}]}\n\n',
+    'data: {"choices":[{"delta":{"content":"Answer"}}]}\n\n', "data: [DONE]\n\n"]);
+  assert.equal(await AI.chat({ baseUrl: "http://x", model: "m" }, [], { fetch }), "Answer");
+});
