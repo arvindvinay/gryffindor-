@@ -29,6 +29,7 @@
       state.removed = d.removed || [];
       state.saved = d.saved || {};
       state.coachResume = !!d.coachResume;
+      $("where").value = d.where || "";
     } catch (e) { /* storage unavailable */ }
   }
 
@@ -40,7 +41,8 @@
         added: state.added,
         removed: state.removed,
         saved: state.saved,
-        coachResume: state.coachResume
+        coachResume: state.coachResume,
+        where: $("where").value
       }));
     } catch (e) { /* ignore */ }
   }
@@ -85,6 +87,7 @@
   function renderSkills() {
     var skills = mySkills();
     var box = $("my-skills");
+    renderElsewhere();
     if (!skills.length) {
       box.innerHTML = '<span class="small muted">No skills found yet. Paste your résumé above or add skills below.</span>';
       return;
@@ -205,6 +208,18 @@
         (AI.isConfigured(AI.loadConfig()) ? coachButton(j.id) : "") + "</div>" +
         coachHtml(j.id) +
       "</div></article>";
+  }
+
+  /* ---------- search other job sites ---------- */
+  function renderElsewhere() {
+    var q = Fit.searchQuery(Fit.parseRoles($("roles").value), mySkills());
+    var links = Fit.searchLinks(q, $("where").value, $("remote-only").checked);
+    $("else-what").textContent = q ? "Searching for “" + q + "”" + ($("where").value.trim() ? " in " + $("where").value.trim() : "") +
+      ($("remote-only").checked ? " (remote)" : "") + ". Change “Roles you want” to search for something else." :
+      "Add a role you want or paste your résumé first.";
+    $("else-links").innerHTML = links.map(function (l) {
+      return '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.name) + " ↗</a>";
+    }).join("");
   }
 
   /* ---------- AI coach (OmniRoute) ---------- */
@@ -381,14 +396,18 @@
     load();
     $("skill-list").innerHTML = Object.keys(Fit.SKILLS).map(function (s) { return '<option value="' + esc(s) + '">'; }).join("");
     renderSkills();
+    renderElsewhere();
     initAI();
 
     var typing = null;
     $("resume").addEventListener("input", function () {
       clearTimeout(typing);
-      typing = setTimeout(function () { save(); renderSkills(); }, 300);
+      typing = setTimeout(function () { save(); renderSkills(); renderElsewhere(); }, 300);
     });
-    $("roles").addEventListener("change", function () { save(); if (state.jobs) rerank(); });
+    $("roles").addEventListener("change", function () { save(); renderElsewhere(); if (state.jobs) rerank(); });
+    $("roles").addEventListener("input", renderElsewhere);
+    $("where").addEventListener("input", function () { save(); renderElsewhere(); });
+    $("remote-only").addEventListener("change", renderElsewhere);
     $("resume-file").addEventListener("change", loadFile);
     $("my-skills").addEventListener("click", function (ev) {
       var b = ev.target.closest("button[data-skill]");

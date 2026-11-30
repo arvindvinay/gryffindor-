@@ -80,6 +80,25 @@
     "Power BI": ["power bi", "powerbi"],
     "Tableau": ["tableau"],
     "Looker": ["looker"],
+    // SAP & enterprise
+    "SAP": ["sap", "s/4hana", "s4hana", "s/4 hana", "sap ecc", "sap erp", "sap r/3"],
+    "SAP Security": ["sap security", "sap authorizations", "sap authorisations", "sap authorization", "sap roles",
+      "roles and authorizations", "roles and authorisations", "sap grc", "grc access control", "segregation of duties", "sod analysis", "sod conflicts"],
+    "SAP BASIS": ["sap basis", "basis administrator", "basis administration"],
+    "SAP BTP": ["sap btp", "business technology platform"],
+    "SAP Fiori": ["fiori", "sapui5", "ui5"],
+    "ABAP": ["abap"],
+    "SAP HANA": ["hana", "sap hana"],
+    "SuccessFactors": ["successfactors"],
+    // Security
+    "Cybersecurity": ["cybersecurity", "cyber security", "information security", "infosec", "siem", "splunk",
+      "soc analyst", "security operations center", "incident response", "vulnerability management", "threat detection"],
+    "IAM": ["iam", "identity and access management", "identity management", "access management", "sailpoint",
+      "saviynt", "okta", "cyberark", "privileged access", "privileged access management"],
+    "GRC": ["grc", "governance, risk", "governance risk", "risk and compliance", "sox compliance", "itgc"],
+    "Active Directory": ["active directory", "azure ad", "entra id"],
+    "Network Security": ["firewall", "firewalls", "palo alto", "fortinet", "network security"],
+    "Cloud Security": ["cloud security", "cspm", "aws security", "azure security"],
     // Cloud & DevOps
     "AWS": ["aws", "amazon web services"],
     "GCP": ["gcp", "google cloud"],
@@ -162,7 +181,19 @@
     "BigQuery": ["SQL"],
     "dbt": ["SQL"],
     "Kubernetes": ["Docker"],
-    "Deep Learning": ["Machine Learning"]
+    "Deep Learning": ["Machine Learning"],
+    "SAP Security": ["SAP", "Security"],
+    "Cybersecurity": ["Security"],
+    "IAM": ["Security"],
+    "GRC": ["Security"],
+    "Network Security": ["Security"],
+    "Cloud Security": ["Security"],
+    "SAP BASIS": ["SAP"],
+    "SAP BTP": ["SAP"],
+    "SAP Fiori": ["SAP"],
+    "ABAP": ["SAP"],
+    "SAP HANA": ["SAP"],
+    "SuccessFactors": ["SAP"]
   };
 
   function withImplied(skills) {
@@ -354,8 +385,35 @@
     });
   }
 
+  /* ----- links to search other job sites (they have no public API, so we open their search) ----- */
+
+  // What to search for: the first role, or else the person's top three skills.
+  function searchQuery(roles, skills) {
+    if (roles && roles.length) return String(roles[0]).trim();
+    return (skills || []).slice(0, 3).join(" ");
+  }
+
+  function searchLinks(query, location, remote) {
+    var q = String(query || "").trim();
+    var l = String(location || "").trim();
+    if (!q) return [];
+    var e = encodeURIComponent;
+    var ats = ["boards.greenhouse.io", "jobs.lever.co", "jobs.ashbyhq.com", "myworkdayjobs.com",
+      "jobs.smartrecruiters.com", "careers.successfactors.com"];
+    return [
+      { name: "LinkedIn", url: "https://www.linkedin.com/jobs/search/?keywords=" + e(q) + (l ? "&location=" + e(l) : "") + (remote ? "&f_WT=2" : "") },
+      { name: "Indeed", url: "https://www.indeed.com/jobs?q=" + e(q) + "&l=" + e(l || (remote ? "Remote" : "")) },
+      { name: "Dice", url: "https://www.dice.com/jobs?q=" + e(q) + (l ? "&location=" + e(l) : "") + (remote ? "&filters.workplaceTypes=Remote" : "") },
+      { name: "Glassdoor", url: "https://www.glassdoor.com/Job/jobs.htm?sc.keyword=" + e(q + (remote ? " remote" : "") + (l ? " " + l : "")) },
+      { name: "Company career sites", url: "https://www.google.com/search?q=" +
+        e('"' + q + '" (' + ats.map(function (h) { return "site:" + h; }).join(" OR ") + ")" + (l ? " " + l : "") + (remote ? " remote" : "")) }
+    ];
+  }
+
   var api = {
     SKILLS: SKILLS,
+    searchQuery: searchQuery,
+    searchLinks: searchLinks,
     withImplied: withImplied,
     stripHtml: stripHtml,
     extractSkills: extractSkills,

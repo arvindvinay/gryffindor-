@@ -109,3 +109,27 @@ test("non-matching roles rank below matching ones", () => {
   const fe = Fit.fit(["React", "Figma"], { title: "Frontend Engineer", tags: [], description: "React and Figma" }, { roles });
   assert.ok(fe.score > designer.score + 20, fe.score + " vs " + designer.score);
 });
+
+test("SAP and security skills are recognised", () => {
+  const s = Fit.extractSkills("SAP Security consultant: SAP GRC, S/4HANA roles and authorizations, BTP, SailPoint, Splunk SIEM");
+  for (const k of ["SAP", "SAP Security", "IAM", "Cybersecurity", "GRC"]) assert.ok(s.includes(k), k);
+  assert.ok(!Fit.extractSkills("we use a pam spray and sod the lawn").includes("IAM"));
+  const f = Fit.fit(["SAP Security"], { title: "SAP Security Analyst", tags: [], description: "SAP GRC access control, roles and authorizations" });
+  assert.ok(f.score >= 75, "score " + f.score);
+});
+
+test("search links for other job sites", () => {
+  assert.equal(Fit.searchQuery(["sap security", "iam"], ["SAP"]), "sap security");
+  assert.equal(Fit.searchQuery([], ["SAP", "IAM", "GRC", "Cybersecurity"]), "SAP IAM GRC");
+  assert.deepEqual(Fit.searchLinks("", "x", false), []);
+  const links = Fit.searchLinks("sap security", "Bengaluru", true);
+  assert.deepEqual(links.map((l) => l.name), ["LinkedIn", "Indeed", "Dice", "Glassdoor", "Company career sites"]);
+  const by = Object.fromEntries(links.map((l) => [l.name, new URL(l.url)]));
+  assert.equal(by.LinkedIn.searchParams.get("keywords"), "sap security");
+  assert.equal(by.LinkedIn.searchParams.get("location"), "Bengaluru");
+  assert.equal(by.LinkedIn.searchParams.get("f_WT"), "2");
+  assert.equal(by.Indeed.searchParams.get("q"), "sap security");
+  assert.equal(by.Dice.searchParams.get("q"), "sap security");
+  assert.match(by["Company career sites"].searchParams.get("q"), /site:boards\.greenhouse\.io OR site:jobs\.lever\.co/);
+  for (const l of links) assert.equal(new URL(l.url).protocol, "https:");
+});

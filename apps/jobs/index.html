@@ -52,6 +52,21 @@
       </div>
     </section>
 
+    <section class="card" aria-labelledby="else-h">
+      <h2 id="else-h">🔎 Search other job sites</h2>
+      <p class="small muted">LinkedIn, Indeed, Dice and Glassdoor don't share their jobs with other apps, so these buttons open
+        their own search with your role and location filled in. “Company career sites” searches the job pages that most
+        companies use (Greenhouse, Lever, Workday, SuccessFactors…).</p>
+      <div class="row">
+        <div class="grow">
+          <label for="where">Location <span class="small muted">(city or country, optional)</span></label>
+          <input id="where" type="text" autocomplete="off" placeholder="e.g. Bengaluru, India, London, Remote">
+        </div>
+      </div>
+      <p id="else-what" class="small muted else-what"></p>
+      <div id="else-links" class="else-links"></div>
+    </section>
+
     <details id="ai-card" class="card ai-card">
       <summary><h2 id="ai-h">✨ AI coach <span class="small muted">(optional, uses your own AI service)</span></h2></summary>
       <p class="small muted">Connect your own <a href="https://github.com/cheaper-inference/OmniRoute" target="_blank" rel="noopener">OmniRoute</a> router, or an <a href="https://openrouter.ai" target="_blank" rel="noopener">OpenRouter</a> key,
