@@ -1,9 +1,11 @@
 {
   "name": "gryffindor-apps",
   "private": true,
-  "description": "SafeAir Daily and Job Radar: static web apps built on free public APIs.",
+  "description": "SafeAir Daily, Job Radar and API Drift Watch: static web apps built on free public APIs.",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "start": "python3 -m http.server 8000"
+    "start": "python3 -m http.server 8000",
+    "api-watch": "node tools/api-watch.js",
+    "api-watch:demo": "node tools/api-watch.js --fixtures tests/fixtures/api-watch/drifted"
   }
 }
