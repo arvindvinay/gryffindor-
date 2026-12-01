@@ -1,6 +1,6 @@
 # gryffindor-
 
-Four web apps. Three are built on free APIs from the
+Four web apps and one phone app. Three of the web apps are built on free APIs from the
 [public-apis](https://github.com/public-apis/public-apis) list, which is copied into
 `public-apis/` and kept up to date automatically.
 
@@ -10,8 +10,9 @@ Four web apps. Three are built on free APIs from the
 | **[Job Radar](apps/jobs/)** | Pulls jobs from several boards and ranks them by how well they fit your résumé. Shows which skills you have and which you're missing for each job, plus the skills that would unlock the most jobs. Your résumé never leaves your browser. | Arbeitnow, Remote OK |
 | **[Primer](apps/primer/)** | A tutor for ages 4–10, built to YC's "The Primer" request ([checklist](docs/primer-requirements.md)). A playful **warm-up check** finds each child's level. Lessons adapt after every answer and to **response time**, use the child's **interests** (dinosaurs, space…), and never just mark wrong: a mistake is **re-taught with pictures, a story or steps** (Primer learns which works for each child), then an easier "try one like it" question. Read aloud for pre-readers. Parents get a dashboard: alerts, weekly summary, at-home activities, mastery-over-time chart, "why it's teaching this", time limits, and every answer (CSV). Optional AI stories go through a strict child-safety filter. Nothing leaves the device. | None (optional: your own AI service) |
 | **[API Drift Watch](apps/api-watch/)** | Keeps the other two apps working when an outside API changes. Each API has a **contract** listing the exact fields our code reads. Every day a GitHub Action calls each API and compares. If a field was renamed and the fix is safe, it **rewrites the code, runs the tests and opens a pull request**. Anything riskier (type change, removed field, unclear rename) becomes an issue. The page shows a live check and a "simulate API changes" demo. Built for Y Combinator's Fall 2026 request "Self-Maintaining APIs" ([why](docs/investor-research.md)). | All of the above |
+| **[Pulseline](apps/pulseline/)** | A phone app (iPhone and Android) that reads **Apple Health** or **Health Connect** and scores each day: **Recovery** (last night's HRV, resting heart rate, sleep, breathing, temperature and blood oxygen against your own 60-day normal), **Sleep** (stages and sleep need), **Strain** (heart-rate effort with a target based on recovery), stress, training load and 30-day trends. Merges watches, rings and apps without double counting. Everything is scored on the phone. | Apple Health, Health Connect (on-device) |
 
-All are plain HTML/CSS/JavaScript with no build step and no server.
+The web apps are plain HTML/CSS/JavaScript with no build step and no server. Pulseline is an Expo (React Native) app; see [its README](apps/pulseline/README.md) to run it.
 
 ## Run locally
 
