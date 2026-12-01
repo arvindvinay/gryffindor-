@@ -13,7 +13,7 @@ const STORE_NAME = Platform.OS === 'ios' ? 'Apple Health' : Platform.OS === 'and
  * store, explains when it's missing, or shows progress and errors.
  */
 export function DataGate({ children }: { children: ReactNode }) {
-  const { status, error, connect, refresh, updateSettings, reports } = useHealthData();
+  const { status, error, connect, connectGoogle, refresh, updateSettings, reports, deviceAvailable, google } = useHealthData();
   const theme = useTheme();
 
   // Keep showing the last results while a refresh runs; the pull-to-refresh spinner shows progress.
@@ -29,13 +29,23 @@ export function DataGate({ children }: { children: ReactNode }) {
   if (status === 'needs-connect') {
     return (
       <Card>
-        <Title style={{ fontSize: 24 }}>Connect {STORE_NAME}</Title>
+        <Title style={{ fontSize: 24 }}>Connect your health data</Title>
         <Body>
-          Pulseline reads your sleep, heart rate, HRV and workouts from {STORE_NAME} to work out how recovered you are each
-          morning and how hard to train.
+          Pulseline reads your sleep, heart rate, HRV and workouts to work out how recovered you are each morning and how hard to
+          train. Connect {deviceAvailable ? `${STORE_NAME}, Google Health, or both` : 'Google Health'}.
         </Body>
-        <Muted>Your health data is read and scored on this phone. Nothing is uploaded.</Muted>
-        <Button label={`Connect ${STORE_NAME}`} onPress={connect} />
+        {deviceAvailable ? <Button label={`Connect ${STORE_NAME}`} onPress={connect} /> : null}
+        {google.configured ? (
+          <>
+            <Button kind={deviceAvailable ? 'secondary' : 'primary'} label="Connect Google Health" onPress={connectGoogle} />
+            <Muted>
+              Google Health holds data from Fitbit, Pixel Watch and the Google Health app. It’s read from Google with your
+              permission; {STORE_NAME} data never leaves this phone.
+            </Muted>
+          </>
+        ) : (
+          <Muted>Your health data is read and scored on this phone. Nothing is uploaded.</Muted>
+        )}
         <Button kind="secondary" label="Try it with demo data" onPress={() => updateSettings({ useDemo: true })} />
       </Card>
     );
@@ -64,7 +74,7 @@ export function DataGate({ children }: { children: ReactNode }) {
 
 /** Title row with the selected day and arrows to step through history. */
 export function DayHeader({ eyebrow }: { eyebrow: string }) {
-  const { day, daysBack, setDaysBack, reports, source } = useHealthData();
+  const { day, daysBack, setDaysBack, reports, sourceLabel } = useHealthData();
   const theme = useTheme();
   const canBack = daysBack < reports.length - 1;
   const canForward = daysBack > 0;
@@ -72,7 +82,7 @@ export function DayHeader({ eyebrow }: { eyebrow: string }) {
     <View style={styles.header}>
       <View style={{ flex: 1 }}>
         <Text style={[styles.eyebrow, { color: theme.textSecondary }]}>
-          {eyebrow} · {source.label}
+          {eyebrow} · {sourceLabel}
         </Text>
         <Title>{day ? dayTitle(day, daysBack) : 'Today'}</Title>
       </View>

@@ -7,7 +7,7 @@
  * milliseconds so the engine is plain, testable TypeScript.
  */
 
-export type Platform = 'apple-health' | 'health-connect' | 'demo';
+export type Platform = 'apple-health' | 'health-connect' | 'google-health' | 'demo';
 
 /** A reading at one moment, e.g. a heart-rate or HRV measurement. */
 export interface PointSample {

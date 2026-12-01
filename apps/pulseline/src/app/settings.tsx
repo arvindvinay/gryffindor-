@@ -7,7 +7,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { useHealthData } from '@/state/health-data';
 
 export default function SettingsScreen() {
-  const { source, settings, sources, updateSettings, connect, updatedAt, status } = useHealthData();
+  const { source, sourceLabel, settings, sources, updateSettings, connect, updatedAt, status, google, connectGoogle, disconnectGoogle } =
+    useHealthData();
   const theme = useTheme();
   const profile = settings.profile;
   const setProfile = (patch: Partial<Profile>) => updateSettings({ profile: { ...profile, ...patch } });
@@ -32,7 +33,7 @@ export default function SettingsScreen() {
       <Card>
         <SectionTitle>Data source</SectionTitle>
         <Body>
-          Reading from <Text style={{ fontWeight: '700' }}>{source.label}</Text>
+          Reading from <Text style={{ fontWeight: '700' }}>{sourceLabel}</Text>
           {status === 'ready' && updatedAt ? `, updated ${new Date(updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}.
         </Body>
         {storeName ? (
@@ -49,6 +50,27 @@ export default function SettingsScreen() {
           <Muted>The web preview always uses demo data. Install the app on an iPhone or Android phone to read real data.</Muted>
         )}
       </Card>
+
+      {google.configured ? (
+        <Card>
+          <SectionTitle right={<Muted>{google.connected ? 'Connected' : 'Not connected'}</Muted>}>Google Health</SectionTitle>
+          <Muted>
+            Reads Fitbit, Pixel Watch and Google Health app data from your Google account through the Google Health API. Use it
+            alongside {storeName ?? 'your phone’s health store'}; duplicates are resolved by the source priority below.
+          </Muted>
+          {google.connected ? (
+            <>
+              {google.account ? <Body>Signed in as {google.account}</Body> : null}
+              {google.skipped.length ? (
+                <Muted>Not available for this account: {google.skipped.join(', ')}.</Muted>
+              ) : null}
+              <Button kind="secondary" label="Disconnect Google Health" onPress={disconnectGoogle} />
+            </>
+          ) : (
+            <Button label="Connect Google Health" onPress={connectGoogle} />
+          )}
+        </Card>
+      ) : null}
 
       <Card>
         <SectionTitle>Source priority</SectionTitle>
@@ -115,7 +137,8 @@ export default function SettingsScreen() {
       <Card>
         <SectionTitle>Privacy</SectionTitle>
         <Muted>
-          Everything is read and scored on this phone. Pulseline has no account and no server, and sends your health data nowhere.
+          Everything is scored on this phone. Pulseline has no account and no server. Apple Health and Health Connect data never
+          leave the phone; Google Health data is downloaded from Google to the phone, only if you connect it.
         </Muted>
         <Muted>Pulseline is a wellness app, not a medical device. Talk to a doctor about symptoms.</Muted>
       </Card>
