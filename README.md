@@ -44,6 +44,9 @@ Scheduled runs only happen on the default branch; you can also start it from **A
 When you change which fields an app reads, update `apps/api-watch/contracts.js` (a test fails if an app
 calls an API host that has no contract).
 
+The checker is also a standalone package, [`api-drift-watch`](packages/api-drift-watch/), that you
+can use in your own project with your own contract file.
+
 ## Publish online (GitHub Pages)
 
 1. Go to **Settings → Pages** and set **Source** to **GitHub Actions**.
@@ -106,3 +109,7 @@ git subtree pull --prefix=public-apis https://github.com/public-apis/public-apis
   gives a written assessment per job but does not change the ranking.
 - **AI features** need each person to run or have access to their own OmniRoute. A shared,
   hosted AI for all visitors would need a backend to keep keys and costs under control.
+
+## License
+
+[MIT](LICENSE). The `public-apis/` folder is a copy of the upstream list and keeps its own license.

@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const Drift = require("../apps/api-watch/drift.js");
+const Drift = require("../packages/api-drift-watch/lib/drift.js");
 const CONTRACTS = require("../apps/api-watch/contracts.js");
 
 const ROOT = path.join(__dirname, "..");
