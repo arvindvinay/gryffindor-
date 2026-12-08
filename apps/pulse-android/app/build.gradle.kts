@@ -11,9 +11,10 @@ android {
     defaultConfig {
         applicationId = "app.pulse.health"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // 34 keeps classic system-bar layout; 35 would force edge-to-edge drawing.
+        targetSdk = 34
+        versionCode = 2
+        versionName = "0.1.1"
     }
 
     buildTypes {

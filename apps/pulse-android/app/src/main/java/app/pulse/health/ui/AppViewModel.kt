@@ -16,6 +16,7 @@ import app.pulse.health.model.mergeDays
 import app.pulse.health.score.DayScores
 import app.pulse.health.score.ScoreEngine
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -61,6 +62,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var hcDays: List<DaySummary> = emptyList()
     private var appleDays: List<DaySummary> = emptyList()
 
+    /** False until the saved days are loaded, so an early sync cannot race the first load. */
+    private var ready = false
+    private var refreshJob: Job? = null
+
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state
 
@@ -80,14 +85,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 )
             }
             recompute()
+            ready = true
             refresh()
         }
     }
 
     /** Re-read Health Connect if it is available and at least one permission is granted. */
     fun refresh() {
-        if (_state.value.syncing) return
-        viewModelScope.launch {
+        if (!ready || refreshJob?.isActive == true) return
+        refreshJob = viewModelScope.launch {
             val status = healthConnect.status()
             val today = LocalDate.now()
             val keepSelection = _state.value.selected != _state.value.today
