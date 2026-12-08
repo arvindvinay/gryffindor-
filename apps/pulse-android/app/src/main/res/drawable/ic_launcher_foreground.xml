@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Three concentric rings: strain, recovery, sleep -->
+    <path
+        android:pathData="M54,28 A26,26 0 1,1 31.5,67"
+        android:strokeColor="#F08A2E"
+        android:strokeWidth="6"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M54,37 A17,17 0 1,1 37,54"
+        android:strokeColor="#34B36A"
+        android:strokeWidth="6"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M54,46 A8,8 0 1,1 46.5,57"
+        android:strokeColor="#5B6BF0"
+        android:strokeWidth="6"
+        android:strokeLineCap="round" />
+</vector>
