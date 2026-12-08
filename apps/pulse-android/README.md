@@ -48,7 +48,7 @@ GitHub Actions builds a debug APK on every push to `claude/pulse-android`
 (workflow: `.github/workflows/pulse-android.yml`). Download the `pulse-apk` artifact from
 the run, unzip it, and open `pulse.apk` on the phone.
 
-Locally, with Android Studio or the Android SDK and Gradle 8.11+:
+Locally, with Android Studio or the Android SDK and Gradle 8.13+:
 
 ```bash
 cd apps/pulse-android

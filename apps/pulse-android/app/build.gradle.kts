@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "app.pulse.health"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.pulse.health"
