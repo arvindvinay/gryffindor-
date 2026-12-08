@@ -30,7 +30,7 @@ jobs:
       - name: Collect site files
         run: |
           mkdir -p _site
-          cp -r index.html assets apps _site/
+          cp -r index.html assets apps packages _site/
           mkdir -p _site/public-apis && cp public-apis/README.md _site/public-apis/
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -1,0 +1,21 @@
+{
+  "name": "api-drift-watch",
+  "version": "0.1.0",
+  "description": "Detects when an outside JSON API renames, removes or retypes a field your code reads, and rewrites your code for safe renames.",
+  "keywords": ["api", "drift", "contract", "schema", "breaking-change", "monitoring", "github-actions"],
+  "license": "MIT",
+  "author": "arvindvinay",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arvindvinay/gryffindor-.git",
+    "directory": "packages/api-drift-watch"
+  },
+  "main": "lib/drift.js",
+  "bin": {
+    "api-drift-watch": "cli.js"
+  },
+  "files": ["cli.js", "lib"],
+  "engines": {
+    "node": ">=18"
+  }
+}
