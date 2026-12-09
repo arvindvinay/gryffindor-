@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # needed to publish the APK as a release asset
 
 concurrency:
   group: pulse-android-${{ github.ref }}
@@ -48,3 +48,15 @@ jobs:
           name: pulse-apk
           path: apps/pulse-android/pulse.apk
           if-no-files-found: error
+
+      - name: Publish direct download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: pulse-android-latest
+        run: |
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --prerelease \
+              --title "Pulse for Android (latest build)" \
+              --notes "Latest debug build of Pulse for Android. Download pulse.apk on an Android phone and open it to install. Uninstall an older build first."
+          fi
+          gh release upload "$RELEASE_TAG" pulse.apk --clobber
