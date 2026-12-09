@@ -1,6 +1,5 @@
 package app.pulse.health.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.pulse.health.AppEvents
 import app.pulse.health.SourceActions
 import app.pulse.health.data.HcStatus
 import app.pulse.health.data.HealthConnectSource
@@ -156,16 +156,13 @@ private fun Stepper(label: String, value: String, onMinus: () -> Unit, onPlus: (
 }
 
 @Composable
-fun SettingsScreen(state: UiState, vm: AppViewModel, actions: SourceActions, onBack: () -> Unit) {
+fun SettingsScreen(state: UiState, events: AppEvents, actions: SourceActions, onBack: () -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dim.Pad),
         verticalArrangement = Arrangement.spacedBy(Dim.Gap),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("‹", fontSize = 30.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 14.dp))
-            Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
+        BackTitle("Settings", onBack)
 
         SectionTitle("Data sources")
         HealthConnectCard(state, actions)
@@ -180,7 +177,7 @@ fun SettingsScreen(state: UiState, vm: AppViewModel, actions: SourceActions, onB
                         Label("Last synced: $last · ${state.hcDays} days stored")
                     }
                     Spacer(Modifier.width(8.dp))
-                    OutlinedButton(onClick = vm::refresh, enabled = !state.syncing) { Text(if (state.syncing) "Syncing…" else "Sync now") }
+                    OutlinedButton(onClick = events.refresh, enabled = !state.syncing) { Text(if (state.syncing) "Syncing…" else "Sync now") }
                 }
             }
         }
@@ -190,11 +187,11 @@ fun SettingsScreen(state: UiState, vm: AppViewModel, actions: SourceActions, onB
         SectionTitle("Profile")
         PCard {
             val p = state.profile
-            Stepper("Age", "${p.age}", { vm.setProfile(p.copy(age = (p.age - 1).coerceAtLeast(MIN_AGE))) }, { vm.setProfile(p.copy(age = (p.age + 1).coerceAtMost(MAX_AGE))) })
+            Stepper("Age", "${p.age}", { events.setProfile(p.copy(age = (p.age - 1).coerceAtLeast(MIN_AGE))) }, { events.setProfile(p.copy(age = (p.age + 1).coerceAtMost(MAX_AGE))) })
             Stepper(
                 "Sleep goal", ScoreEngine.fmtDuration(p.sleepGoalMin),
-                { vm.setProfile(p.copy(sleepGoalMin = (p.sleepGoalMin - SLEEP_GOAL_STEP_MIN).coerceAtLeast(MIN_SLEEP_GOAL_MIN))) },
-                { vm.setProfile(p.copy(sleepGoalMin = (p.sleepGoalMin + SLEEP_GOAL_STEP_MIN).coerceAtMost(MAX_SLEEP_GOAL_MIN))) },
+                { events.setProfile(p.copy(sleepGoalMin = (p.sleepGoalMin - SLEEP_GOAL_STEP_MIN).coerceAtLeast(MIN_SLEEP_GOAL_MIN))) },
+                { events.setProfile(p.copy(sleepGoalMin = (p.sleepGoalMin + SLEEP_GOAL_STEP_MIN).coerceAtMost(MAX_SLEEP_GOAL_MIN))) },
             )
             Spacer(Modifier.height(4.dp))
             Label("Max heart rate used for zones: ${p.maxHr} bpm (${Profile.MAX_HR_AGE_BASE} − age)")
@@ -207,7 +204,7 @@ fun SettingsScreen(state: UiState, vm: AppViewModel, actions: SourceActions, onB
                     Text("Demo data", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Label("Shown only while no real source has data")
                 }
-                Switch(checked = state.demo, onCheckedChange = vm::setDemo)
+                Switch(checked = state.demo, onCheckedChange = events.setDemo)
             }
         }
         PCard {
@@ -216,7 +213,7 @@ fun SettingsScreen(state: UiState, vm: AppViewModel, actions: SourceActions, onB
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = { confirmDelete = true }) { Text("Delete…", color = Pal.Bad) }
         }
-        EmptyNote("Pulse 0.1 · Your health data stays on this device. Pulse is not a medical device and does not give medical advice.")
+        EmptyNote("Pulse 0.2 · Your health data stays on this device. Pulse is not a medical device and does not give medical advice.")
     }
 
     if (confirmDelete) {
@@ -227,7 +224,7 @@ fun SettingsScreen(state: UiState, vm: AppViewModel, actions: SourceActions, onB
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
-                    vm.deleteAllData()
+                    events.deleteAllData()
                     onBack()
                 }) { Text("Delete", color = Pal.Bad) }
             },

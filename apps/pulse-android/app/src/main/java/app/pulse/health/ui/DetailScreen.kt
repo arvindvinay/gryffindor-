@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.pulse.health.model.DaySummary
 import app.pulse.health.model.MINUTES_PER_DAY
+import app.pulse.health.model.Workout
 import app.pulse.health.score.DayScores
 import app.pulse.health.score.Score
 import app.pulse.health.score.ScoreEngine
@@ -42,17 +43,21 @@ private val ZONE_NAMES = listOf("Rest", "Zone 1", "Zone 2", "Zone 3", "Zone 4", 
 private val ZONE_COLORS = listOf(Pal.Line, Pal.Sleep, Pal.Energy, Pal.Recovery, Pal.Warn, Pal.Bad)
 
 @Composable
-fun DetailScreen(state: UiState, kind: ScoreKind, onBack: () -> Unit, onSelect: (LocalDate) -> Unit) {
+fun DetailScreen(
+    state: UiState,
+    kind: ScoreKind,
+    onBack: () -> Unit,
+    onSelect: (LocalDate) -> Unit,
+    onMetric: (MetricKind) -> Unit,
+    onWorkout: (LocalDate, Workout) -> Unit,
+) {
     val day = state.day
     val scores = state.dayScores
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dim.Pad),
         verticalArrangement = Arrangement.spacedBy(Dim.Gap),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("‹", fontSize = 30.sp, modifier = Modifier.clickable(onClick = onBack).padding(end = 14.dp))
-            Text(kind.title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
+        BackTitle(kind.title, onBack)
         DateHeader(state, onSelect)
 
         if (scores == null) {
@@ -60,9 +65,9 @@ fun DetailScreen(state: UiState, kind: ScoreKind, onBack: () -> Unit, onSelect: 
             return@Column
         }
         when (kind) {
-            ScoreKind.STRAIN -> StrainDetail(state, day, scores)
-            ScoreKind.RECOVERY -> RecoveryDetail(state, day, scores)
-            ScoreKind.SLEEP -> SleepDetail(state, day, scores)
+            ScoreKind.STRAIN -> StrainDetail(state, day, scores, onMetric, onWorkout)
+            ScoreKind.RECOVERY -> RecoveryDetail(state, day, scores, onMetric)
+            ScoreKind.SLEEP -> SleepDetail(state, day, scores, onMetric)
             ScoreKind.STRESS -> StressDetail(scores)
         }
     }
@@ -139,25 +144,30 @@ private fun TrendCard(title: String, state: UiState, color: Color, maxValue: Flo
 }
 
 @Composable
-private fun TwoTiles(aLabel: String, aValue: String, bLabel: String, bValue: String) {
+private fun TwoTiles(
+    aLabel: String, aValue: String, bLabel: String, bValue: String,
+    onA: (() -> Unit)? = null, onB: (() -> Unit)? = null,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PCard(Modifier.weight(1f)) {
-            Label(aLabel)
-            Text(aValue, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-        }
-        PCard(Modifier.weight(1f)) {
-            Label(bLabel)
-            Text(bValue, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        listOf(Triple(aLabel, aValue, onA), Triple(bLabel, bValue, onB)).forEach { (label, value, onClick) ->
+            PCard(Modifier.weight(1f), onClick = onClick) {
+                Label(if (onClick != null) "$label ›" else label)
+                Text(value, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }
 
 @Composable
-private fun StrainDetail(state: UiState, day: DaySummary?, scores: DayScores) {
+private fun StrainDetail(
+    state: UiState, day: DaySummary?, scores: DayScores,
+    onMetric: (MetricKind) -> Unit, onWorkout: (LocalDate, Workout) -> Unit,
+) {
     Hero(scores.strain, Pal.Strain, "strain")
     TwoTiles(
         "Target today", scores.strainTarget?.let { "${it.first}–${it.last}%" } ?: "–",
         "Active energy", day?.activeKcal?.let { "${it.roundToInt()} kcal" } ?: "–",
+        onB = { onMetric(MetricKind.ACTIVE_KCAL) },
     )
     val zones = scores.zoneMinutes
     PCard {
@@ -180,19 +190,20 @@ private fun StrainDetail(state: UiState, day: DaySummary?, scores: DayScores) {
     WhyCard(scores.strain, Pal.Strain, showQuality = false)
     if (day != null && day.workouts.isNotEmpty()) {
         SectionTitle("Activities")
-        day.workouts.forEach { WorkoutRow(it) }
+        day.workouts.forEach { w -> WorkoutRow(w) { onWorkout(day.date, w) } }
     }
     TrendCard("Strain trend", state, Pal.Strain, 100f) { d -> state.scores[d]?.strain?.value?.toFloat() }
     TrendCard("Steps", state, Pal.Energy, null) { d -> state.days.firstOrNull { it.date == d }?.steps?.toFloat() }
 }
 
 @Composable
-private fun RecoveryDetail(state: UiState, day: DaySummary?, scores: DayScores) {
+private fun RecoveryDetail(state: UiState, day: DaySummary?, scores: DayScores, onMetric: (MetricKind) -> Unit) {
     val color = recoveryColor(scores.recovery.value)
     Hero(scores.recovery, color, "recovered")
     TwoTiles(
         "HRV", day?.hrv?.let { "${it.roundToInt()} ms" } ?: "–",
         "Resting HR", day?.restingHr?.let { "${it.roundToInt()} bpm" } ?: "–",
+        onA = { onMetric(MetricKind.HRV) }, onB = { onMetric(MetricKind.RESTING_HR) },
     )
     PCard {
         Text(scores.summaryTitle, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -206,12 +217,13 @@ private fun RecoveryDetail(state: UiState, day: DaySummary?, scores: DayScores) 
 }
 
 @Composable
-private fun SleepDetail(state: UiState, day: DaySummary?, scores: DayScores) {
+private fun SleepDetail(state: UiState, day: DaySummary?, scores: DayScores, onMetric: (MetricKind) -> Unit) {
     Hero(scores.sleep, Pal.Sleep, "quality")
     val s = day?.sleep
     TwoTiles(
         "Time in bed", s?.let { ScoreEngine.fmtDuration(it.inBedMin) } ?: "–",
         "Time asleep", s?.let { ScoreEngine.fmtDuration(it.asleepMin) } ?: "–",
+        onB = { onMetric(MetricKind.SLEEP) },
     )
     if (s != null) {
         PCard {

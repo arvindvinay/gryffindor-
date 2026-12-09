@@ -13,8 +13,8 @@ android {
         minSdk = 26
         // 34 keeps classic system-bar layout; 35 would force edge-to-edge drawing.
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
     }
 
     buildTypes {
@@ -34,6 +34,11 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    testOptions {
+        // Lets the interface tests run on the build machine without a phone.
+        unitTests.isIncludeAndroidResources = true
     }
 
     packaging {
@@ -58,4 +63,8 @@ dependencies {
     implementation("androidx.health.connect:connect-client:1.1.0")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

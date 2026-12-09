@@ -21,6 +21,9 @@ Health fills the gaps.
   energy, health monitor against your baseline, activities.
 - **Score detail** (tap a ring): big ring, "Why this score" with every input and its weight,
   zones or sleep stages, and week/month trends.
+- **Metric pages** (tap any Health monitor tile or Biology card): the day's value against your
+  baseline, a week / month / 3-month trend, recent days you can jump to, and what the metric means.
+- **Workout page** (tap any workout): duration, energy, average heart rate and zone, and that day's strain.
 - **Fitness**: week strip, cardio load (7-day against 28-day) with a status, workouts.
 - **Journal**: yes/no habits per day, and insights on next-day recovery once a habit has
   five "yes" and five "no" days.

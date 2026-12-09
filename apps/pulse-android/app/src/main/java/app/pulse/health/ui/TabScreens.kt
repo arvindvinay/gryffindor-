@@ -23,13 +23,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.pulse.health.model.Answer
-import app.pulse.health.model.DaySummary
 import app.pulse.health.model.Habit
 import app.pulse.health.model.Habits
+import app.pulse.health.model.Workout
 import app.pulse.health.score.LoadStatus
 import app.pulse.health.score.ScoreEngine
 import java.time.LocalDate
@@ -42,6 +43,12 @@ private const val LOAD_TREND_DAYS = 28
 private const val RECENT_WORKOUT_DAYS = 30
 private const val INSIGHT_MIN_EACH = 5
 private const val BIOLOGY_TREND_DAYS = 30
+private const val BIOLOGY_MIN_SAMPLES = 3
+private const val BIOLOGY_TREND_SHARE = 0.02
+private val BIOLOGY_METRICS = listOf(
+    MetricKind.HRV, MetricKind.RESTING_HR, MetricKind.SLEEP, MetricKind.RESP_RATE,
+    MetricKind.SPO2, MetricKind.WEIGHT, MetricKind.STEPS,
+)
 
 // ---------------------------------------------------------------- Fitness
 
@@ -90,7 +97,12 @@ private fun loadColor(status: LoadStatus): Color = when (status) {
 }
 
 @Composable
-fun FitnessScreen(state: UiState, onSelect: (LocalDate) -> Unit, onOpen: (ScoreKind) -> Unit) {
+fun FitnessScreen(
+    state: UiState,
+    onSelect: (LocalDate) -> Unit,
+    onOpen: (ScoreKind) -> Unit,
+    onWorkout: (LocalDate, Workout) -> Unit,
+) {
     val scores = state.dayScores
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dim.Pad),
@@ -105,7 +117,7 @@ fun FitnessScreen(state: UiState, onSelect: (LocalDate) -> Unit, onOpen: (ScoreK
         }
 
         SectionTitle("Training load", dateLabel(state.selected, state.today))
-        PCard(onClick = { onOpen(ScoreKind.STRAIN) }) {
+        PCard(Modifier.testTag("card-load"), onClick = { onOpen(ScoreKind.STRAIN) }) {
             val load = scores?.cardioLoad
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -114,6 +126,8 @@ fun FitnessScreen(state: UiState, onSelect: (LocalDate) -> Unit, onOpen: (ScoreK
                     Label("28-day average ${load?.chronic?.roundToInt() ?: "–"}")
                 }
                 if (load != null) Pill(load.status.label, loadColor(load.status))
+                Spacer(Modifier.width(8.dp))
+                Chevron()
             }
             Spacer(Modifier.height(12.dp))
             val dates = (LOAD_TREND_DAYS - 1 downTo 0).map { state.selected.minusDays(it.toLong()) }
@@ -141,7 +155,7 @@ fun FitnessScreen(state: UiState, onSelect: (LocalDate) -> Unit, onOpen: (ScoreK
                     Text("Strain: ${scores?.strain?.label ?: "no data"}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Label(scores?.strainTarget?.let { "Target ${it.first}–${it.last}% from today's recovery" } ?: "Target appears once recovery is known")
                 }
-                Text("›", fontSize = 22.sp, color = Pal.Muted)
+                Chevron()
             }
         }
 
@@ -153,7 +167,7 @@ fun FitnessScreen(state: UiState, onSelect: (LocalDate) -> Unit, onOpen: (ScoreK
         recent.forEach { d ->
             if (d.workouts.isNotEmpty()) {
                 Label(dateLabel(d.date, state.today))
-                d.workouts.forEach { WorkoutRow(it) }
+                d.workouts.forEach { w -> WorkoutRow(w) { onWorkout(d.date, w) } }
             }
         }
     }
@@ -162,9 +176,9 @@ fun FitnessScreen(state: UiState, onSelect: (LocalDate) -> Unit, onOpen: (ScoreK
 // ---------------------------------------------------------------- Journal
 
 @Composable
-private fun AnswerButton(text: String, active: Boolean, color: Color, onClick: () -> Unit) {
+private fun AnswerButton(text: String, tag: String, active: Boolean, color: Color, onClick: () -> Unit) {
     Box(
-        Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
+        Modifier.size(38.dp).testTag(tag).clip(RoundedCornerShape(12.dp))
             .background(if (active) color else Pal.Bg).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -208,11 +222,11 @@ fun JournalScreen(state: UiState, onSelect: (LocalDate) -> Unit, onAnswer: (Loca
                     Text(habit.emoji, fontSize = 18.sp)
                     Spacer(Modifier.width(10.dp))
                     Text(habit.label, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                    AnswerButton("✕", current == Answer.NO, Pal.Bad) {
+                    AnswerButton("✕", "answer-${habit.key}-no", current == Answer.NO, Pal.Bad) {
                         onAnswer(state.selected, habit.key, if (current == Answer.NO) Answer.NONE else Answer.NO)
                     }
                     Spacer(Modifier.width(8.dp))
-                    AnswerButton("✓", current == Answer.YES, Pal.Sleep) {
+                    AnswerButton("✓", "answer-${habit.key}-yes", current == Answer.YES, Pal.Sleep) {
                         onAnswer(state.selected, habit.key, if (current == Answer.YES) Answer.NONE else Answer.YES)
                     }
                 }
@@ -247,66 +261,52 @@ fun JournalScreen(state: UiState, onSelect: (LocalDate) -> Unit, onAnswer: (Loca
 // ---------------------------------------------------------------- Biology
 
 @Composable
-private fun BiologyCard(
-    title: String,
-    unit: String,
-    state: UiState,
-    color: Color,
-    decimals: Int,
-    higherIsBetter: Boolean?,
-    pick: (DaySummary) -> Double?,
-) {
+private fun BiologyCard(kind: MetricKind, state: UiState, onClick: () -> Unit) {
     val dates = (BIOLOGY_TREND_DAYS - 1 downTo 0).map { state.today.minusDays(it.toLong()) }
-    val series = dates.map { d -> state.days.firstOrNull { it.date == d }?.let(pick) }
+    val series = dates.map { d -> state.days.firstOrNull { it.date == d }?.let(kind.pick) }
     val known = series.filterNotNull()
-    val latest = known.lastOrNull()
-    val baseline = if (known.size >= 3) known.average() else null
+    val baseline = if (known.size >= BIOLOGY_MIN_SAMPLES) known.average() else null
     val recent = known.takeLast(WEEK_DAYS)
     val earlier = known.dropLast(WEEK_DAYS)
-    val trend = if (recent.size >= 3 && earlier.size >= 3) recent.average() - earlier.average() else null
-    fun fmt(v: Double) = if (decimals == 0) "${v.roundToInt()}" else "%.1f".format(v)
+    val trend = if (recent.size >= BIOLOGY_MIN_SAMPLES && earlier.size >= BIOLOGY_MIN_SAMPLES) recent.average() - earlier.average() else null
 
-    PCard {
+    PCard(Modifier.testTag("bio-${kind.title}"), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Label(title)
-                Text(baseline?.let { "${fmt(it)} $unit" } ?: "–", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Label(latest?.let { "Latest ${fmt(it)} $unit · 30-day baseline shown above" } ?: "No data in the last 30 days")
+                Label("${kind.title} · 30-day average")
+                Text(kind.text(baseline), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Label(known.lastOrNull()?.let { "Latest ${kind.text(it)}" } ?: "No data in the last 30 days")
             }
-            if (trend != null) {
-                val threshold = (baseline ?: 1.0) * 0.02
+            if (trend != null && baseline != null) {
+                val threshold = baseline * BIOLOGY_TREND_SHARE
                 val (word, good) = when {
-                    trend > threshold -> "Increasing" to (higherIsBetter == true)
-                    trend < -threshold -> "Decreasing" to (higherIsBetter == false)
+                    trend > threshold -> "Increasing" to (kind.higherIsBetter == true)
+                    trend < -threshold -> "Decreasing" to (kind.higherIsBetter == false)
                     else -> "Stable" to true
                 }
-                Pill(word, if (higherIsBetter == null) Pal.Muted else if (good) Pal.Recovery else Pal.Warn)
+                Pill(word, if (kind.higherIsBetter == null) Pal.Muted else if (good) Pal.Recovery else Pal.Warn)
             }
+            Spacer(Modifier.width(8.dp))
+            Chevron()
         }
         Spacer(Modifier.height(10.dp))
-        LineChart(series.map { it?.toFloat() }, color)
+        LineChart(series.map { it?.toFloat() }, kind.color)
     }
 }
 
 @Composable
-fun BiologyScreen(state: UiState) {
+fun BiologyScreen(state: UiState, onMetric: (MetricKind) -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dim.Pad),
         verticalArrangement = Arrangement.spacedBy(Dim.Gap),
     ) {
         Text("Biology", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        EmptyNote("Slow-moving markers over the last 30 days. Recovery compares each morning against these baselines.")
+        EmptyNote("Slow-moving markers over the last 30 days. Recovery compares each morning against these baselines. Tap a card for its history.")
         if (state.days.isEmpty()) {
             PCard { EmptyNote("Connect a source in Settings to see your baselines.") }
             return@Column
         }
-        BiologyCard("HRV baseline", "ms", state, Pal.Sleep, 0, true) { it.hrv }
-        BiologyCard("Resting HR baseline", "bpm", state, Pal.Stress, 0, false) { it.restingHr }
-        BiologyCard("Sleep duration", "h", state, Pal.Deep, 1, true) { it.sleep?.let { s -> s.asleepMin / 60.0 } }
-        BiologyCard("Respiratory rate", "rpm", state, Pal.Energy, 1, null) { it.respRate }
-        BiologyCard("Blood oxygen", "%", state, Pal.Recovery, 1, null) { it.spo2 }
-        BiologyCard("Weight", "kg", state, Pal.Strain, 1, null) { it.weightKg }
-        BiologyCard("Daily steps", "", state, Pal.Energy, 0, true) { it.steps?.toDouble() }
+        BIOLOGY_METRICS.forEach { kind -> BiologyCard(kind, state) { onMetric(kind) } }
         val sleepAvg = state.days.takeLast(WEEK_DAYS).mapNotNull { it.sleep?.asleepMin }
         if (sleepAvg.isNotEmpty()) {
             PCard {

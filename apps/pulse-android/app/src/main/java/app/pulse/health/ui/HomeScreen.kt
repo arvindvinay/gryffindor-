@@ -22,10 +22,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.pulse.health.model.DaySummary
+import app.pulse.health.model.MINUTES_PER_DAY
 import app.pulse.health.model.Source
 import app.pulse.health.model.Workout
 import app.pulse.health.score.ScoreEngine
@@ -106,6 +108,8 @@ fun HomeScreen(
     state: UiState,
     onSelect: (LocalDate) -> Unit,
     onOpen: (ScoreKind) -> Unit,
+    onMetric: (MetricKind) -> Unit,
+    onWorkout: (LocalDate, Workout) -> Unit,
     onSettings: () -> Unit,
 ) {
     val day = state.day
@@ -116,7 +120,7 @@ fun HomeScreen(
     ) {
         DateHeader(state, onSelect) {
             Box(
-                Modifier.size(38.dp).clip(CircleShape).background(Pal.Card).clickable(onClick = onSettings),
+                Modifier.size(38.dp).testTag("settings").clip(CircleShape).background(Pal.Card).clickable(onClick = onSettings),
                 contentAlignment = Alignment.Center,
             ) { Text("⚙️", fontSize = 18.sp) }
         }
@@ -141,6 +145,8 @@ fun HomeScreen(
                 ScoreRing("Recovery", scores?.recovery?.value, recoveryColor(scores?.recovery?.value)) { onOpen(ScoreKind.RECOVERY) }
                 ScoreRing("Sleep", scores?.sleep?.value, Pal.Sleep) { onOpen(ScoreKind.SLEEP) }
             }
+            Spacer(Modifier.height(2.dp))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Label("Tap a ring to see what is behind it") }
             if (scores != null) {
                 Spacer(Modifier.height(10.dp))
                 Text(scores.summaryTitle, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -163,8 +169,8 @@ fun HomeScreen(
             }
         }
 
-        SectionTitle("Stress & Energy")
-        PCard(onClick = { onOpen(ScoreKind.STRESS) }) {
+        SectionTitle("Stress & Energy", "tap for details ›")
+        PCard(Modifier.testTag("card-stress"), onClick = { onOpen(ScoreKind.STRESS) }) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
                     Label("Stress now")
@@ -194,12 +200,12 @@ fun HomeScreen(
             }
         }
 
-        SectionTitle("Health monitor")
-        HealthMonitor(state, day)
+        SectionTitle("Health monitor", "tap any tile")
+        HealthMonitor(state, day, onMetric)
 
         if (day != null && day.workouts.isNotEmpty()) {
             SectionTitle("Activities")
-            day.workouts.forEach { WorkoutRow(it) }
+            day.workouts.forEach { w -> WorkoutRow(w) { onWorkout(day.date, w) } }
         }
 
         Spacer(Modifier.height(4.dp))
@@ -207,43 +213,32 @@ fun HomeScreen(
     }
 }
 
+private val HOME_METRICS = listOf(
+    MetricKind.RESTING_HR, MetricKind.HRV,
+    MetricKind.RESP_RATE, MetricKind.SPO2,
+    MetricKind.SLEEP, MetricKind.STEPS,
+    MetricKind.ACTIVE_KCAL, MetricKind.DISTANCE,
+)
+
 @Composable
-fun HealthMonitor(state: UiState, day: DaySummary?) {
-    val days = state.days
-    val date = state.selected
-    data class Item(val label: String, val value: String, val status: String?, val color: Color)
-
-    fun item(label: String, value: Double?, unit: String, decimals: Int, higherIsBetter: Boolean?, pick: (DaySummary) -> Double?): Item {
-        val (status, color) = statusAgainst(value, baselineOf(days, date, pick), higherIsBetter)
-        val text = when {
-            value == null -> "–"
-            decimals == 0 -> "${value.roundToInt()} $unit"
-            else -> "${"%.1f".format(value)} $unit"
-        }
-        return Item(label, text, status, color)
-    }
-
-    val items = listOf(
-        item("Resting HR", day?.restingHr, "bpm", 0, false) { it.restingHr },
-        item("HRV", day?.hrv, "ms", 0, true) { it.hrv },
-        item("Respiratory rate", day?.respRate, "rpm", 1, null) { it.respRate },
-        item("Blood oxygen", day?.spo2, "%", 1, null) { it.spo2 },
-        Item("Sleep", day?.sleep?.let { ScoreEngine.fmtDuration(it.asleepMin) } ?: "–", null, Pal.Muted),
-        Item("Steps", day?.steps?.let { "%,d".format(it) } ?: "–", null, Pal.Muted),
-    )
+fun HealthMonitor(state: UiState, day: DaySummary?, onMetric: (MetricKind) -> Unit) {
     PCard {
-        items.chunked(2).forEachIndexed { i, pair ->
+        HOME_METRICS.chunked(2).forEachIndexed { i, pair ->
             if (i > 0) Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pair.forEach { StatTile(it.label, it.value, it.status, it.color, Modifier.weight(1f)) }
+                pair.forEach { kind ->
+                    val value = day?.let(kind.pick)
+                    val (status, color) = statusAgainst(value, baselineOf(state.days, state.selected, kind.pick), kind.higherIsBetter)
+                    StatTile(kind.title, kind.text(value), status, color, Modifier.weight(1f)) { onMetric(kind) }
+                }
             }
         }
     }
 }
 
 @Composable
-fun WorkoutRow(w: Workout) {
-    PCard {
+fun WorkoutRow(w: Workout, onClick: () -> Unit) {
+    PCard(Modifier.testTag("workout"), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(Pal.Strain.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
                 Text(workoutEmoji(w.type), fontSize = 18.sp)
@@ -252,13 +247,14 @@ fun WorkoutRow(w: Workout) {
             Column(Modifier.weight(1f)) {
                 Text(w.type, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 val bits = buildList {
-                    add(ScoreEngine.fmtClock(w.startMin % 1440))
+                    add(ScoreEngine.fmtClock(w.startMin % MINUTES_PER_DAY))
                     add(ScoreEngine.fmtDuration(w.durationMin))
                     w.kcal?.let { add("${it.roundToInt()} kcal") }
                     w.avgHr?.let { add("$it bpm avg") }
                 }
                 Label(bits.joinToString(" · "))
             }
+            Chevron()
         }
     }
 }

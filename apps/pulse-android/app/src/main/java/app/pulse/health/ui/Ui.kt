@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -170,7 +171,9 @@ fun Ring(
 
 @Composable
 fun ScoreRing(label: String, value: Int?, color: Color, diameter: Dp = 92.dp, onClick: (() -> Unit)? = null) {
-    val mod = if (onClick != null) Modifier.clip(RoundedCornerShape(Dim.Radius)).clickable(onClick = onClick) else Modifier
+    val mod = if (onClick != null) {
+        Modifier.testTag("ring-$label").clip(RoundedCornerShape(Dim.Radius)).clickable(onClick = onClick)
+    } else Modifier
     Column(mod.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Ring(value, color, diameter, 9.dp) {
             Text(
@@ -179,7 +182,7 @@ fun ScoreRing(label: String, value: Int?, color: Color, diameter: Dp = 92.dp, on
             )
         }
         Spacer(Modifier.height(6.dp))
-        Text(label, fontSize = 13.sp, color = Pal.Muted)
+        Text(if (onClick != null) "$label ›" else label, fontSize = 13.sp, color = Pal.Muted)
     }
 }
 
@@ -245,11 +248,21 @@ fun MeterBar(fraction: Float, color: Color, modifier: Modifier = Modifier, barHe
 }
 
 @Composable
-fun StatTile(label: String, value: String, status: String?, statusColor: Color, modifier: Modifier = Modifier) {
-    Column(
-        modifier.clip(RoundedCornerShape(18.dp)).background(Pal.Bg).padding(12.dp),
-    ) {
-        Label(label)
+fun StatTile(
+    label: String,
+    value: String,
+    status: String?,
+    statusColor: Color,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val shaped = modifier.clip(RoundedCornerShape(18.dp)).background(Pal.Bg)
+    val tappable = if (onClick != null) shaped.testTag("tile-$label").clickable(onClick = onClick) else shaped
+    Column(tappable.padding(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Label(label)
+            if (onClick != null) Text("›", fontSize = 14.sp, color = Pal.Muted)
+        }
         Spacer(Modifier.height(4.dp))
         Text(value, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Pal.Ink)
         if (status != null) {
@@ -261,6 +274,12 @@ fun StatTile(label: String, value: String, status: String?, statusColor: Color, 
             }
         }
     }
+}
+
+/** Marks a row or card that opens another page. */
+@Composable
+fun Chevron() {
+    Text("›", fontSize = 22.sp, color = Pal.Muted)
 }
 
 @Composable
