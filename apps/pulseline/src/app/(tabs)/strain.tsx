@@ -1,12 +1,15 @@
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { BarChart } from '@/components/charts';
+import { SwipeDays } from '@/components/day-strip';
 import { DataGate, DayHeader } from '@/components/gate';
 import { Ring } from '@/components/ring';
-import { Bar, Body, Card, Muted, Screen, SectionTitle, Stat } from '@/components/ui';
+import { Tappable, Bar, Body, Card, Muted, Screen, SectionTitle, Stat } from '@/components/ui';
 import { ZONES } from '@/engine/strain';
 import { useTheme } from '@/hooks/use-theme';
 import { LOAD_TEXT, round, shortDay } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
 import { useHealthData } from '@/state/health-data';
 
 export default function StrainScreen() {
@@ -21,19 +24,25 @@ export default function StrainScreen() {
 }
 
 function StrainContent() {
-  const { day, reports, daysBack } = useHealthData();
+  const { day, reports, daysBack, setDaysBack } = useHealthData();
   const theme = useTheme();
   if (!day) return null;
   const { strain, strainTarget, load } = day;
   const twoWeeks = reports.slice(0, reports.length - daysBack).slice(-14);
+  const openSheet = () => {
+    haptic.light();
+    router.push({ pathname: '/metric/[key]', params: { key: 'strain' } });
+  };
   const zoneMax = Math.max(30, ...strain.zoneMinutes);
   const zoneColors = ['#9AA5B1', '#5BC0F8', '#2FD28A', '#F5C04A', '#F2545B'];
 
   return (
-    <>
+    <SwipeDays>
       <Card>
         <View style={styles.top}>
-          <Ring label="Strain" value={round(strain.score)} progress={strain.score / 100} color={theme.strain} size={120} />
+          <Tappable label={`Strain ${round(strain.score)}`} hint="Shows where it came from and your trend" onPress={openSheet}>
+            <Ring label="Strain" value={round(strain.score)} progress={strain.score / 100} color={theme.strain} size={120} />
+          </Tappable>
           <View style={styles.topStats}>
             <Stat label="Target" value={`${strainTarget.low}–${strainTarget.high}`} />
             <Stat label="From workouts" value={`${strain.trimp > 0 ? Math.round((strain.workoutTrimp / strain.trimp) * 100) : 0}%`} />
@@ -76,9 +85,16 @@ function StrainContent() {
 
       <Card>
         <SectionTitle>Last 14 days</SectionTitle>
-        <BarChart max={100} color={theme.strain} data={twoWeeks.map((r) => ({ label: shortDay(r.dayStart), value: r.strain.score }))} />
+        <BarChart
+          max={100}
+          color={theme.strain}
+          data={twoWeeks.map((r) => ({ label: shortDay(r.dayStart), value: r.strain.score }))}
+          selected={twoWeeks.length - 1}
+          onSelect={(i) => setDaysBack(daysBack + (twoWeeks.length - 1 - i))}
+        />
+        <Muted style={{ fontSize: 12 }}>Tap a day to open it.</Muted>
       </Card>
-    </>
+    </SwipeDays>
   );
 }
 

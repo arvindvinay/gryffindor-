@@ -1,11 +1,14 @@
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
 import Svg, { G, Line, Path, Rect } from 'react-native-svg';
 
+import { useScrub } from '@/components/scrub';
 import type { Night } from '@/engine/sleep';
 import type { StressBlock } from '@/engine/stress';
 import type { SleepSegment } from '@/health/types';
 import { useTheme } from '@/hooks/use-theme';
+import { haptic } from '@/lib/haptics';
 
 /** Measures its own width so SVG charts fill the card at any screen size. */
 function Sized({ height, children }: { height: number; children: (width: number) => ReactNode }) {
@@ -25,11 +28,27 @@ export interface BarDatum {
   marker?: number;
 }
 
-export function BarChart({ data, max, color, height = 120 }: { data: BarDatum[]; max: number; color: string; height?: number }) {
+export function BarChart({
+  data,
+  max,
+  color,
+  height = 120,
+  selected,
+  onSelect,
+}: {
+  data: BarDatum[];
+  max: number;
+  color: string;
+  height?: number;
+  /** Highlighted bar; the others are dimmed. */
+  selected?: number;
+  /** Makes each bar tappable, e.g. to jump to that day. */
+  onSelect?: (index: number) => void;
+}) {
   const theme = useTheme();
   const chartH = height - 18;
   return (
-    <View accessible accessibilityLabel={data.map((d) => `${d.label} ${d.value === undefined ? 'no data' : Math.round(d.value)}`).join(', ')}>
+    <View accessible={!onSelect} accessibilityLabel={data.map((d) => `${d.label} ${d.value === undefined ? 'no data' : Math.round(d.value)}`).join(', ')}>
       <Sized height={chartH}>
         {(width) => {
           const gap = 6;
@@ -42,7 +61,17 @@ export function BarChart({ data, max, color, height = 120 }: { data: BarDatum[];
                 return (
                   <G key={d.label + i}>
                     <Rect x={x} y={0} width={barW} height={chartH} rx={barW / 3} fill={theme.track} />
-                    {h > 0 ? <Rect x={x} y={chartH - h} width={barW} height={h} rx={barW / 3} fill={d.color ?? color} /> : null}
+                    {h > 0 ? (
+                      <Rect
+                        x={x}
+                        y={chartH - h}
+                        width={barW}
+                        height={h}
+                        rx={barW / 3}
+                        fill={d.color ?? color}
+                        opacity={selected === undefined || selected === i ? 1 : 0.4}
+                      />
+                    ) : null}
                     {d.marker !== undefined ? (
                       <Rect x={x - 2} y={chartH - (Math.min(d.marker, max) / max) * chartH - 1} width={barW + 4} height={2.5} rx={1} fill={theme.text} opacity={0.65} />
                     ) : null}
@@ -53,9 +82,27 @@ export function BarChart({ data, max, color, height = 120 }: { data: BarDatum[];
           );
         }}
       </Sized>
+      {onSelect ? (
+        <View style={[StyleSheet.absoluteFill, styles.hitRow]}>
+          {data.map((d, i) => (
+            <Pressable
+              key={d.label + i}
+              style={{ flex: 1 }}
+              accessibilityRole="button"
+              accessibilityLabel={`${d.label}: ${d.value === undefined ? 'no data' : Math.round(d.value)}`}
+              onPress={() => {
+                haptic.select();
+                onSelect(i);
+              }}
+            />
+          ))}
+        </View>
+      ) : null}
       <View style={styles.labels}>
         {data.map((d, i) => (
-          <Text key={d.label + i} style={[styles.axis, { color: theme.textSecondary }]}>
+          <Text
+            key={d.label + i}
+            style={[styles.axis, { color: selected === i ? theme.text : theme.textSecondary, fontWeight: selected === i ? '800' : '600' }]}>
             {d.label}
           </Text>
         ))}
@@ -121,10 +168,25 @@ export function LineChart({
 }
 
 const STAGE_ROW: Record<SleepSegment['stage'], number> = { awake: 0, rem: 1, light: 2, asleep: 2, inBed: 2, deep: 3 };
+const STAGE_NAME: Record<SleepSegment['stage'], string> = {
+  awake: 'Awake',
+  rem: 'REM sleep',
+  light: 'Light sleep',
+  asleep: 'Asleep',
+  inBed: 'In bed',
+  deep: 'Deep sleep',
+};
+/** Points the finger can land on across the night (about one per 3 minutes for an 8-hour night). */
+const HYPNO_STEPS = 160;
 
-/** Sleep stages across the night, the way a sleep lab draws them. */
+/**
+ * Sleep stages across the night, the way a sleep lab draws them. Drag across
+ * it to read the time and stage at any moment of the night.
+ */
 export function Hypnogram({ night }: { night: Night }) {
   const theme = useTheme();
+  const [width, setWidth] = useState(0);
+  const { gesture, index } = useScrub(HYPNO_STEPS + 1, width, HYPNO_STEPS);
   const height = 128;
   const rowH = height / 4;
   const color: Record<SleepSegment['stage'], string> = {
@@ -136,8 +198,24 @@ export function Hypnogram({ night }: { night: Night }) {
     deep: theme.stage.deep,
   };
   const fmt = (t: number) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const span = night.end - night.start || 1;
+  const at = night.start + (span * index) / HYPNO_STEPS;
+  // Gaps between segments are time awake.
+  const atStage = night.segments.find((s) => s.stage !== 'inBed' && at >= s.start && at < s.end)?.stage ?? 'awake';
+  const scrubbing = index < HYPNO_STEPS;
+
   return (
-    <View accessible accessibilityLabel={`Sleep stages from ${fmt(night.start)} to ${fmt(night.end)}`}>
+    <View>
+      <Text style={[styles.readout, { color: theme.text }]} accessibilityLiveRegion="polite">
+        {scrubbing ? (
+          <>
+            <Text style={{ color: color[atStage] }}>● </Text>
+            {STAGE_NAME[atStage]} at {fmt(at)}
+          </>
+        ) : (
+          `${fmt(night.start)} – ${fmt(night.end)}`
+        )}
+      </Text>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ height, justifyContent: 'space-around' }}>
           {['Awake', 'REM', 'Light', 'Deep'].map((l) => (
@@ -147,10 +225,14 @@ export function Hypnogram({ night }: { night: Night }) {
           ))}
         </View>
         <View style={{ flex: 1 }}>
-          <Sized height={height}>
-            {(width) => {
-              const span = night.end - night.start || 1;
-              return (
+          <GestureDetector gesture={gesture}>
+            <View
+              style={{ height }}
+              onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
+              accessible
+              accessibilityRole="adjustable"
+              accessibilityLabel={`Sleep stages from ${fmt(night.start)} to ${fmt(night.end)}`}>
+              {width > 0 ? (
                 <Svg width={width} height={height}>
                   {[0, 1, 2, 3].map((r) => (
                     <Line key={r} x1={0} x2={width} y1={(r + 0.5) * rowH} y2={(r + 0.5) * rowH} stroke={theme.border} strokeWidth={1} />
@@ -163,10 +245,13 @@ export function Hypnogram({ night }: { night: Night }) {
                       const row = STAGE_ROW[s.stage];
                       return <Rect key={i} x={x} y={row * rowH + 6} width={w} height={rowH - 12} rx={3} fill={color[s.stage]} />;
                     })}
+                  {scrubbing ? (
+                    <Line x1={(index / HYPNO_STEPS) * width} x2={(index / HYPNO_STEPS) * width} y1={0} y2={height} stroke={theme.text} strokeWidth={1.5} opacity={0.6} />
+                  ) : null}
                 </Svg>
-              );
-            }}
-          </Sized>
+              ) : null}
+            </View>
+          </GestureDetector>
           <View style={styles.labels}>
             <Text style={[styles.axis, { color: theme.textSecondary }]}>{fmt(night.start)}</Text>
             <Text style={[styles.axis, { color: theme.textSecondary }]}>{fmt(night.end)}</Text>
@@ -220,6 +305,8 @@ export function Legend({ items }: { items: { label: string; color: string }[] })
 
 const styles = StyleSheet.create({
   labels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+  hitRow: { flexDirection: 'row', bottom: 18 },
+  readout: { fontSize: 15, fontWeight: '700', marginBottom: 8 },
   axis: { fontSize: 11, fontWeight: '600', fontVariant: ['tabular-nums'] },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },

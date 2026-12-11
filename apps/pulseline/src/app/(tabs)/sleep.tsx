@@ -1,11 +1,14 @@
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { BarChart, Hypnogram, Legend } from '@/components/charts';
+import { SwipeDays } from '@/components/day-strip';
 import { DataGate, DayHeader } from '@/components/gate';
 import { Ring } from '@/components/ring';
-import { Bar, Card, Muted, Screen, SectionTitle, Stat } from '@/components/ui';
+import { Tappable, Bar, Card, Muted, Screen, SectionTitle, Stat } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 import { hoursMinutes, shortDay } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
 import { useHealthData } from '@/state/health-data';
 
 export default function SleepScreen() {
@@ -20,12 +23,16 @@ export default function SleepScreen() {
 }
 
 function SleepContent() {
-  const { day, reports, daysBack } = useHealthData();
+  const { day, reports, daysBack, setDaysBack } = useHealthData();
   const theme = useTheme();
   if (!day) return null;
   const night = day.night;
   const need = day.sleepNeed;
   const week = reports.slice(0, reports.length - daysBack).slice(-7);
+  const openSheet = () => {
+    haptic.light();
+    router.push({ pathname: '/metric/[key]', params: { key: 'sleep' } });
+  };
 
   if (!night) {
     return (
@@ -37,16 +44,18 @@ function SleepContent() {
   }
 
   return (
-    <>
+    <SwipeDays>
       <Card>
         <View style={styles.top}>
-          <Ring
-            label="Sleep score"
-            value={String(day.sleep?.score ?? '—')}
-            progress={(day.sleep?.score ?? 0) / 100}
-            color={theme.sleep}
-            size={120}
-          />
+          <Tappable label={`Sleep score ${day.sleep?.score ?? 'unknown'}`} hint="Shows what shaped it and your trend" onPress={openSheet}>
+            <Ring
+              label="Sleep score"
+              value={String(day.sleep?.score ?? '—')}
+              progress={(day.sleep?.score ?? 0) / 100}
+              color={theme.sleep}
+              size={120}
+            />
+          </Tappable>
           <View style={styles.topStats}>
             <Stat label="Asleep" value={hoursMinutes(night.asleepMin)} />
             <Stat label="Needed" value={hoursMinutes(need.totalMin)} />
@@ -110,7 +119,10 @@ function SleepContent() {
           max={11 * 60}
           color={theme.sleep}
           data={week.map((r) => ({ label: shortDay(r.dayStart), value: r.night?.asleepMin, marker: r.sleepNeed.totalMin }))}
+          selected={week.length - 1}
+          onSelect={(i) => setDaysBack(daysBack + (week.length - 1 - i))}
         />
+        <Muted style={{ fontSize: 12 }}>Tap a night to open it.</Muted>
         <Legend
           items={[
             { label: 'Asleep', color: theme.sleep },
@@ -118,7 +130,7 @@ function SleepContent() {
           ]}
         />
       </Card>
-    </>
+    </SwipeDays>
   );
 }
 

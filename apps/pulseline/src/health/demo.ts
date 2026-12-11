@@ -77,8 +77,10 @@ export function generateDemoSnapshot(now = Date.now(), days = 90): HealthSnapsho
       s.sleep.push(...sleepCycles(bedtime + 4 * MINUTE, wake - 3 * MINUTE, rand, RING, sick));
     }
 
-    const rhr = baseRhr + fatigue * 2.2 + sick * 7 + noise(1.6);
-    const hrv = baseHrv - fatigue * 6 - sick * 22 + noise(6);
+    // Saturday-night drinks (logged in the demo journal) show up on Sunday morning.
+    const afterAlcohol = weekday === 0 ? 1 : 0;
+    const rhr = baseRhr + fatigue * 2.2 + sick * 7 + afterAlcohol * 3 + noise(1.6);
+    const hrv = baseHrv - fatigue * 6 - sick * 22 - afterAlcohol * 11 + noise(6);
     for (let t = bedtime + 10 * MINUTE; t < wake; t += 5 * MINUTE) {
       const depth = Math.sin(((t - bedtime) / (wake - bedtime)) * Math.PI);
       s.heartRate.push({ time: t, value: Math.round(rhr + 6 - depth * 6 + noise(2)), source: WATCH });

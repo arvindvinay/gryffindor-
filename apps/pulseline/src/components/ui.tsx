@@ -89,6 +89,36 @@ function usePressFeedback(rest: string, pressedColor: string) {
   return { style, onPressIn: () => animate(1), onPressOut: () => animate(0) };
 }
 
+/** Wraps anything (a ring, a tile) so it shrinks slightly on press and opens something on tap. */
+export function Tappable({
+  children,
+  onPress,
+  label,
+  hint,
+  style,
+}: {
+  children: ReactNode;
+  onPress: () => void;
+  label: string;
+  hint?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const press = usePressFeedback('transparent', 'transparent');
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      onPress={onPress}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
+      hitSlop={4}
+      style={style}>
+      <Animated.View style={press.style}>{children}</Animated.View>
+    </Pressable>
+  );
+}
+
 export function Title({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
   const theme = useTheme();
   return <Text style={[styles.title, { color: theme.text }, style]}>{children}</Text>;
@@ -143,18 +173,21 @@ export function Stat({
   unit,
   note,
   tone,
+  onPress,
 }: {
   label: string;
   value: string;
   unit?: string;
   note?: string;
   tone?: 'good' | 'bad' | 'neutral';
+  /** Makes the tile tappable, e.g. to open its detail sheet. */
+  onPress?: () => void;
 }) {
   const theme = useTheme();
   const noteColor =
     tone === 'good' ? theme.recovery.high : tone === 'bad' ? theme.recovery.low : theme.textSecondary;
-  return (
-    <View style={styles.stat} accessible accessibilityLabel={`${label} ${value} ${unit ?? ''}. ${note ?? ''}`}>
+  const body = (
+    <View style={onPress ? undefined : styles.stat} accessible={!onPress} accessibilityLabel={`${label} ${value} ${unit ?? ''}. ${note ?? ''}`}>
       <Text style={[styles.statLabel, { color: theme.textSecondary }]}>{label}</Text>
       <Text style={[styles.statValue, { color: theme.text }]}>
         {value}
@@ -162,6 +195,12 @@ export function Stat({
       </Text>
       {note ? <Text style={[styles.statNote, { color: noteColor }]}>{note}</Text> : null}
     </View>
+  );
+  if (!onPress) return body;
+  return (
+    <Tappable onPress={onPress} label={`${label} ${value} ${unit ?? ''}. ${note ?? ''}`} hint="Shows details and trend" style={styles.stat}>
+      {body}
+    </Tappable>
   );
 }
 

@@ -1,7 +1,9 @@
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ReactNode } from 'react';
 
+import { DayStrip } from '@/components/day-strip';
 import { Body, Button, Card, Muted, Title } from '@/components/ui';
+import { haptic } from '@/lib/haptics';
 import { dayTitle } from '@/lib/format';
 import { useHealthData } from '@/state/health-data';
 import { useTheme } from '@/hooks/use-theme';
@@ -78,16 +80,23 @@ export function DayHeader({ eyebrow }: { eyebrow: string }) {
   const theme = useTheme();
   const canBack = daysBack < reports.length - 1;
   const canForward = daysBack > 0;
+  const step = (d: number) => {
+    haptic.select();
+    setDaysBack(daysBack + d);
+  };
   return (
-    <View style={styles.header}>
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.eyebrow, { color: theme.textSecondary }]}>
-          {eyebrow} · {sourceLabel}
-        </Text>
-        <Title>{day ? dayTitle(day, daysBack) : 'Today'}</Title>
+    <View style={{ gap: 10 }}>
+      <View style={styles.header}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.eyebrow, { color: theme.textSecondary }]}>
+            {eyebrow} · {sourceLabel}
+          </Text>
+          <Title>{day ? dayTitle(day, daysBack) : 'Today'}</Title>
+        </View>
+        <Arrow label="‹" hint="Previous day" disabled={!canBack} onPress={() => step(1)} />
+        <Arrow label="›" hint="Next day" disabled={!canForward} onPress={() => step(-1)} />
       </View>
-      <Arrow label="‹" hint="Previous day" disabled={!canBack} onPress={() => setDaysBack(daysBack + 1)} />
-      <Arrow label="›" hint="Next day" disabled={!canForward} onPress={() => setDaysBack(daysBack - 1)} />
+      {reports.length > 1 ? <DayStrip /> : null}
     </View>
   );
 }

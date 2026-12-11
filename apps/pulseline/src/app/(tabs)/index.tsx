@@ -4,9 +4,12 @@ import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Legend, StressStrip } from '@/components/charts';
 import { DataGate, DayHeader } from '@/components/gate';
 import { Ring } from '@/components/ring';
-import { Bar, Body, Card, Muted, PressableCard, Screen, SectionTitle, Stat } from '@/components/ui';
+import { SwipeDays } from '@/components/day-strip';
+import { Bar, Body, Card, Muted, PressableCard, Screen, SectionTitle, Stat, Tappable } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 import { recoveryColor, recoveryInsight, round, signed, vsNormal } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
+import type { MetricKey } from '@/lib/metrics';
 import { useHealthData } from '@/state/health-data';
 
 export default function TodayScreen() {
@@ -47,27 +50,39 @@ function TodayContent() {
   const recent = prior.slice(-31, -1);
   const usualSteps = recent.length ? recent.reduce((t, r) => t + r.steps, 0) / recent.length : undefined;
 
+  const open = (key: MetricKey) => {
+    haptic.light();
+    router.push({ pathname: '/metric/[key]', params: { key } });
+  };
+
   return (
-    <>
-      <PressableCard onPress={() => router.navigate('/trends')} accessibilityHint="Opens trends">
+    <SwipeDays>
+      <Card>
         <View style={styles.rings}>
-          <Ring
-            label="Recovery"
-            value={recovery ? String(recovery.score) : '—'}
-            unit={recovery ? '%' : undefined}
-            progress={(recovery?.score ?? 0) / 100}
-            color={recoveryColor(theme, recovery?.score)}
-          />
-          <Ring
-            label="Sleep"
-            value={day.sleep ? String(day.sleep.score) : '—'}
-            progress={(day.sleep?.score ?? 0) / 100}
-            color={theme.sleep}
-          />
-          <Ring label="Strain" value={round(day.strain.score)} progress={day.strain.score / 100} color={theme.strain} />
+          <Tappable label={`Recovery ${recovery?.score ?? 'unknown'}`} hint="Shows what moved it" onPress={() => open('recovery')}>
+            <Ring
+              label="Recovery"
+              value={recovery ? String(recovery.score) : '—'}
+              unit={recovery ? '%' : undefined}
+              progress={(recovery?.score ?? 0) / 100}
+              color={recoveryColor(theme, recovery?.score)}
+            />
+          </Tappable>
+          <Tappable label={`Sleep ${day.sleep?.score ?? 'unknown'}`} hint="Shows what shaped it" onPress={() => open('sleep')}>
+            <Ring
+              label="Sleep"
+              value={day.sleep ? String(day.sleep.score) : '—'}
+              progress={(day.sleep?.score ?? 0) / 100}
+              color={theme.sleep}
+            />
+          </Tappable>
+          <Tappable label={`Strain ${round(day.strain.score)}`} hint="Shows where it came from" onPress={() => open('strain')}>
+            <Ring label="Strain" value={round(day.strain.score)} progress={day.strain.score / 100} color={theme.strain} />
+          </Tappable>
         </View>
         <Body>{recoveryInsight(recovery)}</Body>
-      </PressableCard>
+        <Muted style={{ fontSize: 12 }}>Tap a ring to see what moved it · swipe to change day</Muted>
+      </Card>
 
       <PressableCard onPress={() => router.navigate('/strain')} accessibilityHint="Opens strain details">
         <SectionTitle right={<Muted>Target {day.strainTarget.low}–{day.strainTarget.high}</Muted>}>Strain target</SectionTitle>
@@ -82,38 +97,42 @@ function TodayContent() {
       </PressableCard>
 
       <Card>
-        <SectionTitle right={<Muted>last night</Muted>}>Vitals</SectionTitle>
+        <SectionTitle right={<Muted>last night · tap for trend</Muted>}>Vitals</SectionTitle>
         <View style={styles.grid}>
           <Stat
             label={`HRV ${day.vitals.hrvMethod === 'sdnn' ? '(SDNN)' : ''}`}
             value={round(day.vitals.hrvMs)}
             unit="ms"
             {...vsNormal(day.vitals.hrvMs, hrv?.baseline, true)}
+            onPress={() => open('hrv')}
           />
-          <Stat label="Resting HR" value={round(day.vitals.restingHr)} unit="bpm" {...vsNormal(day.vitals.restingHr, rhr?.baseline, false)} />
+          <Stat label="Resting HR" value={round(day.vitals.restingHr)} unit="bpm" {...vsNormal(day.vitals.restingHr, rhr?.baseline, false)} onPress={() => open('restingHr')} />
           <Stat
             label="Breathing"
             value={round(day.vitals.respiratoryRate, 1)}
             unit="/min"
             {...vsNormal(day.vitals.respiratoryRate, resp?.baseline, false)}
+            onPress={() => open('respiratoryRate')}
           />
-          <Stat label="Blood O₂" value={round(day.vitals.oxygenSaturation)} unit="%" {...vsNormal(day.vitals.oxygenSaturation, oxygen?.baseline, true)} />
+          <Stat label="Blood O₂" value={round(day.vitals.oxygenSaturation)} unit="%" {...vsNormal(day.vitals.oxygenSaturation, oxygen?.baseline, true)} onPress={() => open('oxygen')} />
           <Stat
             label="Temperature"
             value={signed(day.vitals.temperatureDeviation)}
             unit="°C"
             note={day.vitals.temperatureDeviation === undefined ? undefined : 'vs your normal'}
             tone={Math.abs(day.vitals.temperatureDeviation ?? 0) > 0.5 ? 'bad' : 'neutral'}
+            onPress={() => open('temperature')}
           />
           <Stat
             label="Steps"
             value={day.steps.toLocaleString()}
             {...(daysBack === 0 ? { note: 'so far today', tone: 'neutral' as const } : vsNormal(day.steps, usualSteps, true))}
+            onPress={() => open('steps')}
           />
         </View>
       </Card>
 
-      <Card>
+      <PressableCard onPress={() => open('stress')} accessibilityRole="button" accessibilityHint="Shows your stress trend">
         <SectionTitle right={<Muted>{day.stress.score === undefined ? '' : `${day.stress.score} / 100`}</Muted>}>Stress</SectionTitle>
         {day.stress.blocks.length ? (
           <>
@@ -134,7 +153,7 @@ function TodayContent() {
         ) : (
           <Muted>No daytime heart-rate readings yet.</Muted>
         )}
-      </Card>
+      </PressableCard>
 
       {day.workouts.length ? (
         <Card>
@@ -150,7 +169,7 @@ function TodayContent() {
           ))}
         </Card>
       ) : null}
-    </>
+    </SwipeDays>
   );
 }
 
