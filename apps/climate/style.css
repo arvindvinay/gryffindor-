@@ -734,3 +734,6 @@ details summary { cursor: pointer; }
 .ai-via { display: block; margin-top: 6px; white-space: normal; }
 .ai-auto { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-weight: 600; }
 #ai-backups { margin-bottom: 0; }
+
+/* The hidden attribute always wins over display rules like .row { display: flex }. */
+[hidden] { display: none !important; }

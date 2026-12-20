@@ -45,11 +45,31 @@
         </div>
         <button id="skill-add-btn" class="secondary" type="button">Add</button>
       </div>
+      <p class="small muted skill-hint">Works for any job: add skills in your own words (e.g. “Patient care”, “AutoCAD”, “Tally ERP”, “Forklift licence”).</p>
+      <div id="ai-skills-row" class="row ai-skills-row" hidden>
+        <button id="ai-skills" class="secondary" type="button">✨ Find my skills with AI</button>
+        <span id="ai-skills-status" class="small muted" role="status" aria-live="polite">Sends your résumé text to your AI service.</span>
+      </div>
 
       <div class="row actions">
         <button id="find" type="button">Find my matches</button>
         <span id="status" class="small muted" role="status" aria-live="polite"></span>
       </div>
+    </section>
+
+    <section class="card" aria-labelledby="else-h">
+      <h2 id="else-h">🔎 Search other job sites</h2>
+      <p class="small muted">LinkedIn, Indeed, Dice and Glassdoor don't share their jobs with other apps, so these buttons open
+        their own search with your role and location filled in. “Company career sites” searches the job pages that most
+        companies use (Greenhouse, Lever, Workday, SuccessFactors…).</p>
+      <div class="row">
+        <div class="grow">
+          <label for="where">Location <span class="small muted">(city or country, optional)</span></label>
+          <input id="where" type="text" autocomplete="off" placeholder="e.g. Bengaluru, India, London, Remote">
+        </div>
+      </div>
+      <p id="else-what" class="small muted else-what"></p>
+      <div id="else-links" class="else-links"></div>
     </section>
 
     <details id="ai-card" class="card ai-card">
@@ -112,6 +132,7 @@
         <label class="chip"><input id="saved-only" type="checkbox"> ★ Saved</label>
       </div>
       <p id="count" class="small muted"></p>
+      <div id="widen" class="widen" hidden></div>
       <div id="results"></div>
       <button id="more" class="secondary" type="button" hidden>Show more</button>
     </section>

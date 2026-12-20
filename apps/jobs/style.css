@@ -116,3 +116,26 @@
   overflow-wrap: anywhere;
 }
 .coach .coach-note { display: block; margin-top: 8px; white-space: normal; }
+
+.widen { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 12px; }
+.widen span { flex-basis: 100%; }
+.widen button { font-size: 0.85rem; padding: 6px 12px; }
+
+/* Search other job sites */
+.else-what { margin: 10px 0 8px; }
+.else-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.else-links a {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.else-links a:hover { border-color: var(--accent); color: var(--accent); }
+
+.skill-hint { margin: 6px 0 0; }
+.ai-skills-row { margin-top: 10px; align-items: center; }

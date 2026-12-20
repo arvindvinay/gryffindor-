@@ -29,6 +29,7 @@
       state.removed = d.removed || [];
       state.saved = d.saved || {};
       state.coachResume = !!d.coachResume;
+      $("where").value = d.where || "";
     } catch (e) { /* storage unavailable */ }
   }
 
@@ -40,7 +41,8 @@
         added: state.added,
         removed: state.removed,
         saved: state.saved,
-        coachResume: state.coachResume
+        coachResume: state.coachResume,
+        where: $("where").value
       }));
     } catch (e) { /* ignore */ }
   }
@@ -85,6 +87,7 @@
   function renderSkills() {
     var skills = mySkills();
     var box = $("my-skills");
+    renderElsewhere();
     if (!skills.length) {
       box.innerHTML = '<span class="small muted">No skills found yet. Paste your résumé above or add skills below.</span>';
       return;
@@ -104,19 +107,58 @@
     if (state.jobs) rerank();
   }
 
+  // Map to a canonical skill name when we recognise it exactly, otherwise keep what was typed.
+  function canonical(raw) {
+    var lower = raw.toLowerCase();
+    var known = Object.keys(Fit.SKILLS).find(function (k) { return k.toLowerCase() === lower; });
+    if (known) return known;
+    var found = Fit.extractSkills(raw);
+    // Only use a recognised skill when it covers the whole phrase ("ReactJS" -> React),
+    // not when it's part of something longer ("Excel VBA macros" stays as typed).
+    return found.length === 1 && raw.split(/\s+/).length <= 2 ? found[0] : raw;
+  }
+
+  function addSkillName(raw, force) {
+    var canon = canonical(raw);
+    var lower = canon.toLowerCase();
+    var r = state.removed.indexOf(canon);
+    if (r !== -1) { if (!force) return false; state.removed.splice(r, 1); }
+    if (mySkills().some(function (s) { return s.toLowerCase() === lower; })) return false;
+    state.added.push(canon);
+    return true;
+  }
+
   function addSkill() {
     var raw = $("skill-add").value.trim();
     if (!raw) return;
-    // Map to a canonical skill name when we recognise it, otherwise keep what they typed.
-    var canon = Object.keys(Fit.SKILLS).find(function (k) { return k.toLowerCase() === raw.toLowerCase(); }) ||
-      Fit.extractSkills(raw)[0] || raw;
-    var r = state.removed.indexOf(canon);
-    if (r !== -1) state.removed.splice(r, 1);
-    if (mySkills().indexOf(canon) === -1) state.added.push(canon);
+    addSkillName(raw, true);
     $("skill-add").value = "";
     save();
     renderSkills();
     if (state.jobs) rerank();
+  }
+
+  function findSkillsAI() {
+    var text = $("resume").value.trim();
+    var st = $("ai-skills-status");
+    if (text.length < 30) { st.textContent = "Paste your résumé above first."; st.className = "small error"; return; }
+    var btn = $("ai-skills");
+    btn.disabled = true;
+    st.className = "small muted";
+    st.textContent = "Reading your résumé…";
+    AI.chatAuto(AI.loadConfig(), AI.skillExtractMessages(text), {
+      onAttempt: function (model, n) { if (n > 1) st.textContent = "That model is busy. Trying " + AI.shortModel(model) + "…"; }
+    }).then(function (reply) {
+      var added = AI.parseSkillList(reply).filter(function (sk) { return addSkillName(sk, false); });
+      save();
+      renderSkills();
+      if (state.jobs) rerank();
+      st.textContent = added.length ? "✓ Added " + added.length + " skill" + (added.length === 1 ? "" : "s") + ". Remove any that are wrong with ×."
+        : "No new skills found. Your list already covers your résumé.";
+    }).catch(function (e) {
+      st.className = "small error";
+      st.textContent = e.message;
+    }).then(function () { btn.disabled = false; });
   }
 
   /* ---------- data ---------- */
@@ -163,10 +205,11 @@
     }).join("");
   }
 
-  function filtered() {
+  function filtered(over) {
+    over = over || {};
     var q = $("q").value.trim().toLowerCase();
-    var min = Number($("min-score").value);
-    var remoteOnly = $("remote-only").checked;
+    var min = "min" in over ? over.min : Number($("min-score").value);
+    var remoteOnly = "remote" in over ? over.remote : $("remote-only").checked;
     var savedOnly = $("saved-only").checked;
     return state.ranked.filter(function (j) {
       if (savedOnly && !state.saved[j.id]) return false;
@@ -204,6 +247,18 @@
         (AI.isConfigured(AI.loadConfig()) ? coachButton(j.id) : "") + "</div>" +
         coachHtml(j.id) +
       "</div></article>";
+  }
+
+  /* ---------- search other job sites ---------- */
+  function renderElsewhere() {
+    var q = Fit.searchQuery(Fit.parseRoles($("roles").value), mySkills());
+    var links = Fit.searchLinks(q, $("where").value, $("remote-only").checked);
+    $("else-what").textContent = q ? "Searching for “" + q + "”" + ($("where").value.trim() ? " in " + $("where").value.trim() : "") +
+      ($("remote-only").checked ? " (remote)" : "") + ". Change “Roles you want” to search for something else." :
+      "Add a role you want or paste your résumé first.";
+    $("else-links").innerHTML = links.map(function (l) {
+      return '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.name) + " ↗</a>";
+    }).join("");
   }
 
   /* ---------- AI coach (OmniRoute) ---------- */
@@ -284,9 +339,14 @@
     if (!AI.isConfigured(cfg)) $("ai-card").open = false;
     $("ai-resume").checked = state.coachResume;
     $("ai-resume").addEventListener("change", function () { state.coachResume = $("ai-resume").checked; save(); });
+    $("ai-skills-row").hidden = !AI.isConfigured(cfg);
+    $("ai-skills").addEventListener("click", findSkillsAI);
     AI.bindSettings({ url: "ai-url", key: "ai-key", model: "ai-model", models: "ai-models", backups: "ai-backups", auto: "ai-auto",
       test: "ai-test", clear: "ai-clear", status: "ai-status" },
-      function () { if (state.jobs) renderResults(); });
+      function (c) {
+        $("ai-skills-row").hidden = !AI.isConfigured(c);
+        if (state.jobs) renderResults();
+      });
   }
 
   function renderResults() {
@@ -295,8 +355,30 @@
     $("count").textContent = list.length + " of " + state.ranked.length + " jobs match your filters" +
       (state.failed && state.failed.length ? " (couldn't load: " + state.failed.join(", ") + ")" : "") + ".";
     $("results").innerHTML = list.slice(0, state.shown).map(jobHtml).join("") ||
-      '<p class="muted">No jobs match these filters. Try lowering the minimum fit or turning off “Remote only”.</p>';
+      '<p class="muted">No jobs match these filters.</p>';
     $("more").hidden = list.length <= state.shown;
+    renderWiden(list.length);
+  }
+
+  // When few jobs pass the filters, offer one-tap ways to see more, with how many each adds.
+  function renderWiden(shown) {
+    var box = $("widen");
+    var opts = [];
+    if (shown < 8 && !$("saved-only").checked) {
+      var min = Number($("min-score").value);
+      var lower = min > 40 ? 40 : min > 0 ? 0 : null;
+      if (lower !== null) {
+        var n = filtered({ min: lower }).length - shown;
+        if (n > 0) opts.push('<button type="button" class="secondary" data-widen="min" data-v="' + lower + '">Show ' +
+          (lower ? lower + "%+" : "any") + " fit (+" + n + ")</button>");
+      }
+      if ($("remote-only").checked) {
+        var r = filtered({ remote: false }).length - shown;
+        if (r > 0) opts.push('<button type="button" class="secondary" data-widen="remote">Include on-site jobs (+' + r + ")</button>");
+      }
+    }
+    box.hidden = !opts.length;
+    box.innerHTML = opts.length ? '<span class="small muted">Only ' + shown + (shown === 1 ? " job matches" : " jobs match") + ". See more:</span>" + opts.join("") : "";
   }
 
   function toggleSave(id) {
@@ -358,14 +440,18 @@
     load();
     $("skill-list").innerHTML = Object.keys(Fit.SKILLS).map(function (s) { return '<option value="' + esc(s) + '">'; }).join("");
     renderSkills();
+    renderElsewhere();
     initAI();
 
     var typing = null;
     $("resume").addEventListener("input", function () {
       clearTimeout(typing);
-      typing = setTimeout(function () { save(); renderSkills(); }, 300);
+      typing = setTimeout(function () { save(); renderSkills(); renderElsewhere(); }, 300);
     });
-    $("roles").addEventListener("change", function () { save(); if (state.jobs) rerank(); });
+    $("roles").addEventListener("change", function () { save(); renderElsewhere(); if (state.jobs) rerank(); });
+    $("roles").addEventListener("input", renderElsewhere);
+    $("where").addEventListener("input", function () { save(); renderElsewhere(); });
+    $("remote-only").addEventListener("change", renderElsewhere);
     $("resume-file").addEventListener("change", loadFile);
     $("my-skills").addEventListener("click", function (ev) {
       var b = ev.target.closest("button[data-skill]");
@@ -378,6 +464,14 @@
       $(id).addEventListener(id === "q" ? "input" : "change", function () { state.shown = PAGE; renderResults(); });
     });
     $("more").addEventListener("click", function () { state.shown += PAGE; renderResults(); });
+    $("widen").addEventListener("click", function (ev) {
+      var b = ev.target.closest("button[data-widen]");
+      if (!b) return;
+      if (b.dataset.widen === "min") $("min-score").value = b.dataset.v;
+      else $("remote-only").checked = false;
+      state.shown = PAGE;
+      renderResults();
+    });
     $("results").addEventListener("click", function (ev) {
       var b = ev.target.closest("button[data-save]");
       if (b) toggleSave(b.getAttribute("data-save"));
